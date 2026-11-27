@@ -5759,3 +5759,45 @@ function kw181(_f){return function(u,dt){const f=fac181(u);if(!f)return _f.apply
   const had=Object.prototype.hasOwnProperty.call(S,'aggro'),old=S.aggro,c0=u.cd;S.aggro=base*A.aggro;
   try{return _n.apply(this,arguments);}finally{if(had)S.aggro=old;else delete S.aggro;if(u.vsD&&typeof u.cd==='number'&&u.cd>(c0||0)+1e-6&&A.cd!==1){u.cd*=A.cd;R181.scaled[f]++;}}};Object.assign(nrUpd,_n);}
 const E181={v:1};
+// ======================= queue 202 / 202a: death-screen menu puts Continue at the top =======================
+// After the dragon falls, the game-over card still shows the score for 3.5 s, then the MAIN MENU opens. On THAT
+// menu (only after a death, not at boot and not when you leave a run through Main Menu mid-game) the first row is
+// Continue, then New game, Mode, Settings, Load game and Achievements. Continue is highlighted so Enter / A / tap
+// picks up the latest save. Logical titleSel values stay the same (0 = New game, 1 = Mode, 3 = Continue, ...), so
+// the rest of the title code and the menu tests keep working. Marker E202.
+const E202={v:1};
+const T202={on:0,n:0};
+const T202_ORD=[3,0,1,2,4,5]; // visual top→bottom after death, as logical titleSel
+function t202On(){return !!(T202.on&&scene==='title'&&!PM.on);}
+function t202ModeLab(){return EASY?'Mode:  EASY (more health, fewer attackers, no hunger)   ◀ ▶':HARD?'Mode:  HARD (tougher troops, crossbows, less food)   ◀ ▶':'Mode:  NORMAL   ◀ ▶';}
+function t202SetLab(){const g=(typeof GFX_Q==='string'?GFX_Q:GFX_HI?'high':'low').toUpperCase();
+  return '⚙  Settings:  '+(AUD.muted?'sound MUTED':('music '+Math.round(AUD.music*100)+'% · effects '+Math.round(AUD.sfx*100)+'%'))+' · graphics '+g;}
+function t202NewLab(){return '▶  New game  ('+(EASY?'EASY':HARD?'HARD':'NORMAL')+': change it on the Mode row below)';}
+function t202ContLab(){const s=typeof ld200Newest==='function'?ld200Newest():null;
+  if(!s)return '⟲  Continue  (no saves yet)';
+  const i=s.info,md=i.hard?'Hard':i.easy?'Easy':'Normal';
+  return '⟲  Continue  ('+(s.key==='dr_save_auto'?'autosave':s.name)+' · castle lvl '+i.lvl+' · '+md+' · '+svDur(i.playT)+')';}
+function t202AchLab(){return typeof achTitleRow==='function'?achTitleRow():'🏆  Achievements';}
+function t202Lab(logical){return logical===0?t202NewLab():logical===1?t202ModeLab():logical===2?t202SetLab():logical===3?t202ContLab():logical===4?'📂  Load game  (Autosave + 3 save slots)':t202AchLab();}
+function t202Rows(){return (t202On()?T202_ORD:[0,1,2,3,4,5]).map(i=>({i,lab:t202Lab(i),on:titleSel===i}));}
+{const _g=mm183Go;mm183Go=function(why){const r=_g.apply(this,arguments);T202.on=(why==='death')?1:0;if(T202.on){titleSel=3;T202.n++;}return r;};}
+function t202Keys(){if(!t202On())return;
+  const ord=T202_ORD,at=Math.max(0,ord.indexOf(titleSel));
+  if(P('arrowdown')||P('s')){titleSel=ord[Math.min(ord.length-1,at+1)];delete pressed['arrowdown'];delete pressed['s'];}
+  if(P('arrowup')||P('w')){titleSel=ord[Math.max(0,at-1)];delete pressed['arrowup'];delete pressed['w'];}}
+{const _f=frameBody;frameBody=function(ts){try{t202Keys();}catch(e){if(!E202.err)E202.err=String(e&&e.stack||e);}return _f.apply(this,arguments);};}
+{const _pp=pollPad;pollPad=function(dt){const r=_pp.apply(this,arguments);try{t202Keys();}catch(e){}return r;};}
+{const _dt=drawTitle;drawTitle=function(){_dt.apply(this,arguments);if(!t202On())return;const T=TOUCH.tg;if(!T)return;
+  try{ctx.setTransform(DPR*T.k,0,0,DPR*T.k,DPR*T.ox,0);const W0=VW,p=LD200.p,h=LD200.h,x=W0/2-230;
+    ctx.fillStyle='rgb(22,13,9)';ctx.fillRect(x-4,T.y0-6,468,6*p+8);
+    T202_ORD.forEach((logical,vis)=>{const y=T.y0+vis*p,on=titleSel===logical,lab=t202Lab(logical);
+      panel(x,y,460,h);if(on){ctx.strokeStyle='#ffd24a';ctx.lineWidth=3;ctx.strokeRect(x,y,460,h);}
+      const col=on?'#ffd24a':logical===3?(ld200Newest()?'#9fe09f':'#888'):logical===1&&HARD&&!EASY?'#ff8a6a':'#ddd';
+      txt(lab,W0/2,y+18,logical===3&&ld200Newest()?13.5:15,col,'center');});
+  }catch(e){if(!E202.err)E202.err=String(e&&e.stack||e);}finally{ctx.setTransform(DPR,0,0,DPR,0,0);}};}
+{const _tt=titleTap;titleTap=function(x,y){try{if(t202On()){const g=TOUCH.tg,f=typeof flipBtn==='function'?flipBtn():{x:-9e9,y:-9e9,r:0};
+    if(g&&!(Math.hypot(x-f.x,y-f.y)<f.r*1.25)){const lx=(x-g.ox)/g.k,ly=y/g.k;
+      if(lx>g.cx-230&&lx<g.cx+230&&ly>=g.y0-3&&ly<g.y0+5*LD200.p+LD200.h+3){const vis=clamp(Math.floor((ly-g.y0+2)/LD200.p),0,5),logical=T202_ORD[vis];titleSel=logical;
+        if(logical===3){as184Continue();return true;}if(logical===4){pmOpen('load','title');return true;}if(logical===5){pmOpen('ach','title');return true;}
+        return _tt.call(this,x,(g.y0+(logical===0?0:logical===1?1:2)*36+15)*g.k);}}}}catch(e){}
+  return _tt.apply(this,arguments);};}

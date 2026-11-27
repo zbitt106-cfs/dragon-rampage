@@ -1562,3 +1562,13 @@ The five factions now fight with clearly different temper, from most to least ag
 - **Unchanged explicit rules:** royal knight raids (raid-only, 163a), princes and King William and their armies, castle guards and tower posts, escorts, militia, Viking militia-mode chase (163b/c), the desert guard leash (165), light units never crossing the dark border, egg rescues, and champions (elf champion, orc warlord) keep their own behaviour and are left out of the table.
 
 Screenshots: q181_before_vikings_attack_{desktop,iphone}, q181_before_dark_attack_desktop, q181_before_kingdom_retreat_desktop, q181_before_light_fallback_{desktop,iphone}, q181_vikings_attack_{desktop,iphone}, q181_dark_attack_desktop, q181_kingdom_retreat_desktop, q181_light_fallback_{desktop,iphone}.
+
+
+## Batch 202: Continue sits at the top after a death
+
+When the dragon falls, the score card still shows for a moment, then the main menu opens. **Continue is now the first row** and is already highlighted, so Enter / A / a tap picks up your most recent save at the lair. New game is the row under it, then Mode, Settings, Load game and Achievements.
+
+- The title menu at boot, and the one you reach by choosing Main Menu in the pause screen mid-run, still start with **New game** (unchanged).
+- If there is no save yet, Continue stays at the top on the death menu and is greyed; Enter opens the Load screen, same as before.
+
+Screenshots: q202_boot_title_{desktop,iphone}, q202_death_menu_{desktop,iphone}.
