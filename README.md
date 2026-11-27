@@ -1572,3 +1572,17 @@ When the dragon falls, the score card still shows for a moment, then the main me
 - If there is no save yet, Continue stays at the top on the death menu and is greyed; Enter opens the Load screen, same as before.
 
 Screenshots: q202_boot_title_{desktop,iphone}, q202_death_menu_{desktop,iphone}.
+
+
+## Batch 201: the Viking homeland, locked by Jörmungandr
+
+South across the southern ocean there is now a new land about the size of the fantasy lands: **Midgard, the Viking homeland** (rocky fjords, pine hills, green valleys and a snowy southern highland).
+
+- **Jörmungandr** (201a, 201b): a colossal, cartoony sea serpent coils around the whole land and bites his own tail, blocking the way. You open the land by beating him in a boss fight at the north of the ring (the approach from the kingdom). He throws water spouts, a tail slap and a rolling wave (family-friendly — when beaten he gets dizzy and dives into the deep, with no gore).
+- **Wizard-like scaling (201c):** his health and damage follow the Storm Wizard: level-1 strength on easy and normal, and on hard +25% health / +20% damage per castle level. Beating him gives the same dragon attack boost as a wizard rematch (easy +10%, normal +7.5%, hard +5%), kept until this dragon falls.
+- **Stays beaten (201d):** the only difference from the wizards: once beaten he does not come back. The land stays unlocked on later castle levels and in your save. A brand-new game starts with the way barred again.
+- **Unchanged:** the existing Viking southern spawn (around x=9150) and the militia-mode chase (163b/c). Prince and trade ships still come from and leave by the east. King William, Princess Elizabeth and the guardian dragons are still never eaten.
+
+Settlements, Norse creatures and Jarl James come in later 201 batches.
+
+Screenshots: q201_jormungandr_lock_{desktop,iphone}, q201_jormungandr_fight_{desktop,iphone}, q201_midgard_open_{desktop,iphone}, q201_map_{desktop,iphone}.
