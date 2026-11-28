@@ -13948,6 +13948,64 @@ function mgPop(dt){MG_POPT-=dt;if(MG_POPT>0)return;MG_POPT=1;
 {const _up=update;update=function(dt){const r=_up.apply(this,arguments);if(G&&scene==='play'&&!paused){try{mgPop(dt);mgUpdAx(dt);}catch(e){if(!E201f.err)E201f.err=String(e&&e.stack||e);}}return r;};}
 {const _fx=nrDrawFx;nrDrawFx=function(){const r=_fx.apply(this,arguments);try{mgDrawAx();}catch(e){}return r;};}
 {const _nr=nrReset;nrReset=function(){MG_AX=[];return _nr.apply(this,arguments);};}
+
+// ======================= queue 203: every body of water is teeming with life =======================
+// A light, draw-only layer of water life over every ocean (the southern ocean too), the lakes and the rivers: fish schools,
+// leaping fish, dolphin pods, whales with spouts, seals bobbing, sea turtles and jellyfish. It is deterministic per world cell
+// (no simulation, no units) and only the cells on screen are drawn, with a per-frame cap, so it stays cheap on iPhone.
+// It sits on top of the existing real sea animals (schools, sharks, whales, dolphins, orcas, seals) which are unchanged.
+const E203={v:1,cell:280,fcell:130,drawn:0,cap:90,off:false,last:[],cells:0};
+const W203=new Map();
+function w203Hash(i,j,k){let h=(i*374761393+j*668265263+k*2147483647)|0;h=(h^(h>>>13))*1274126177|0;return((h^(h>>>16))>>>0)/4294967296;}
+function w203Body(x,y){try{if(inSea(x,y))return'sea';if(inLake(x,y))return'lake';if(riverD(x,y)<RIVW-6)return'river';if(typeof jriverD==='function'&&jriverD(x,y)<JRW-6)return'river';}catch(e){}return null;}
+function w203Cell(i,j){const key=i*100003+j;let c=W203.get(key);if(c)return c;const C=E203.cell,x=(i+.5)*C,y=(j+.5)*C;c={k:null};
+  const b=w203Body(x,y);
+  if(b){const R0=b==='river'?24:b==='lake'?70:110;let all=true;for(let q=0;q<6&&all;q++){const a=q/6*TAU;if(w203Body(x+Math.cos(a)*R0,y+Math.sin(a)*R0)!==b)all=false;}
+    const r=w203Hash(i,j,1);
+    if(b==='sea'){let shore=false;for(let q=0;q<4&&!shore;q++){const a=q/4*TAU+.4;if(!w203Body(x+Math.cos(a)*240,y+Math.sin(a)*240))shore=true;}
+      if(!all)c.k=shore&&r<.5?'seal':null;
+      else c.k=r<.38?'school':r<.52?'dolphin':r<.6?(shore?'seal':'whale'):r<.7?'jelly':r<.79?'turtle':r<.92?'leap':shore?'seal':'school';}
+    else c.k=null; // lakes and rivers use the finer grid below
+    if(c.k==='whale'){for(let q=0;q<8;q++){const a=q/8*TAU;if(w203Body(x+Math.cos(a)*250,y+Math.sin(a)*250)!=='sea'){c.k='school';break;}}}
+    c.b=b;c.x=x+(w203Hash(i,j,2)-.5)*C*.3;c.y=y+(w203Hash(i,j,3)-.5)*C*.3;if(w203Body(c.x,c.y)!==b){c.x=x;c.y=y;}
+    c.p=w203Hash(i,j,4)*TAU;c.s=w203Hash(i,j,5);c.r=b==='river'?16:b==='lake'?(all?40:18):all?50:16;}
+  W203.set(key,c);E203.cells=W203.size;if(W203.size>60000)W203.clear();return c;}
+// lakes and rivers are narrower, so they get a finer grid of their own (fish schools and leaping fish)
+const W203F=new Map();
+function w203FCell(i,j){const key=i*100003+j;let c=W203F.get(key);if(c)return c;const C=E203.fcell,x=(i+.5)*C,y=(j+.5)*C;c={k:null};
+  const b=w203Body(x,y);
+  if(b==='lake'||b==='river'){const rr=b==='river'?14:28;let all=true;for(let q=0;q<6&&all;q++){const a=q/6*TAU;if(w203Body(x+Math.cos(a)*(rr*1.35+12),y+Math.sin(a)*(rr*1.35+12))!==b)all=false;}
+    const r=w203Hash(i,j,11);if(all)c.k=b==='lake'?(r<.55?'school':r<.85?'leap':null):(r<.5?'school':r<.75?'leap':null);
+    c.b=b;c.x=x;c.y=y;c.p=w203Hash(i,j,14)*TAU;c.s=w203Hash(i,j,15);c.r=rr;}
+  W203F.set(key,c);if(W203F.size>60000)W203F.clear();return c;}
+function w203Fish(x,y,a,s,col){ctx.save();ctx.translate(x,y);ctx.rotate(a);ell(0,0,5*s,2*s,col);poly([-4*s,0,-8*s,-2.4*s,-8*s,2.4*s],col);ctx.restore();}
+function w203Draw(c,t){const K=c.b==='sea'?1.7:1.35;ctx.save();ctx.translate(c.x,c.y);ctx.scale(K,K);ctx.translate(-c.x,-c.y);let m=0;try{m=w203Draw0(c,t);}finally{ctx.restore();}return m;}
+function w203Draw0(c,t){const x=c.x,y=c.y,p=c.p,k=c.k;
+  if(k==='school'){const n=c.b==='river'?5:c.b==='lake'?7:11,w=.5+c.s*.3,rr=c.r;ctx.globalAlpha=.75;
+    for(let f=0;f<n;f++){const a=t*w+p+f*.38,fx=x+Math.cos(a)*rr+Math.sin(f*2.1)*7,fy=y+Math.sin(a)*rr*.55+Math.cos(f*1.7)*5;w203Fish(fx,fy,a+Math.PI/2,c.b==='sea'?1.1:.8,f%3?'#e8f4ff':'#ffd88a');}
+    ctx.globalAlpha=1;return 1;}
+  if(k==='leap'){const per=3.2+c.s*2,q=((t+p)%per)/per;if(q<.25){const z=Math.sin(q/.25*Math.PI)*18,fx=x+(q/.25-.5)*30;ell(x,y,14*(1-q*2),4*(1-q*2),'rgba(220,240,255,.5)');w203Fish(fx,y-z,-.8+q/.25*1.6,1,'#d8e8f4');}
+    else if(q<.45){const g=(q-.25)/.2;ctx.strokeStyle=`rgba(220,240,255,${.6*(1-g)})`;ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(x+15,y,6+g*22,2+g*8,0,0,TAU);ctx.stroke();}return 1;}
+  if(k==='dolphin'){let m=0;for(let d=0;d<3;d++){const per=2.6,q=((t+p+d*.5)%per)/per,bx=x+Math.cos(t*.3+p)*c.r+d*22,by=y+Math.sin(t*.3+p)*c.r*.4+d*8;
+      if(q<.4){const z=Math.sin(q/.4*Math.PI)*26;ctx.save();ctx.translate(bx,by-z);ctx.rotate((q/.4-.5)*1.2);ell(0,0,15,5,'#5a7a98');ell(2,2,10,2.4,'#c8dcea');poly([-4,-4,2,-11,4,-4],'#4a6a88');poly([-15,0,-21,-5,-21,5],'#4a6a88');ctx.restore();ell(bx,by,10,3,'rgba(30,60,100,.25)');}
+      else{ell(bx,by,13,3.4,'rgba(40,80,120,.35)');poly([bx-2,by-1,bx+3,by-8,bx+5,by-1],'#4a6a88');}m++;}return m;}
+  if(k==='whale'){const bx=x+Math.cos(t*.12+p)*c.r,by=y+Math.sin(t*.12+p)*c.r*.5,per=7+c.s*4,q=((t+p)%per)/per;
+    ell(bx,by+4,58,16,'rgba(20,40,70,.3)');ell(bx,by,52,14,'#45607a');ell(bx-6,by-4,34,6,'#5a7894');poly([bx-50,by,bx-64,by-10,bx-62,by+2,bx-64,by+12],'#3a5470');
+    if(q<.18){const g=q/.18;for(let s=0;s<6;s++){const sx=bx+28+(s-2.5)*3*g,h=16+s%3*8+g*26;ctx.globalAlpha=.55*(1-g*.6);ell(sx,by-h,4+g*4,7+g*6,'#e8f6ff');}ctx.globalAlpha=1;}return 1;}
+  if(k==='seal'){const bob=Math.sin(t*1.6+p)*2,dv=Math.sin(t*.5+p)>.7;if(dv){ell(x,y,10,3,'rgba(220,240,255,.45)');return 1;}
+    ell(x,y+2,13,4,'rgba(30,60,90,.3)');ell(x,y-4+bob,8,8,'#7a7064');ell(x+5,y-3+bob,5,4,'#8a8072');ell(x+3,y-6+bob,1.2,1.2,'#1a1410');ell(x+8,y-3+bob,1,1,'#1a1410');return 1;}
+  if(k==='turtle'){const a=t*.25+p,bx=x+Math.cos(a)*c.r,by=y+Math.sin(a)*c.r*.5,fl=Math.sin(t*3+p)*.5;ctx.globalAlpha=.85;
+    ctx.save();ctx.translate(bx,by);ctx.rotate(a+Math.PI/2);for(const sd of[-1,1]){ell(sd*9,-4,7,2.6+fl,'#6a8a5a');ell(sd*6,7,4,2,'#6a8a5a');}ell(0,-12,4,4,'#7a9a6a');ell(0,0,10,12,'#5a6a3a');ell(0,0,6,8,'#7a8a4a');ctx.restore();ctx.globalAlpha=1;return 1;}
+  if(k==='jelly'){let m=0;for(let j=0;j<3;j++){const bx=x+Math.sin(t*.2+p+j*2)*c.r*.7+j*26,by=y+Math.cos(t*.25+p+j)*c.r*.4,pu=1+.15*Math.sin(t*2+j);
+      ctx.globalAlpha=.55;ell(bx,by,7*pu,5/pu,j%2?'#e0b8f0':'#f4c8dc');ctx.strokeStyle='rgba(240,210,240,.5)';ctx.lineWidth=1;for(let l=-1;l<=1;l++){ctx.beginPath();ctx.moveTo(bx+l*3,by+3);ctx.quadraticCurveTo(bx+l*3+Math.sin(t*3+l)*3,by+9,bx+l*3,by+14);ctx.stroke();}ctx.globalAlpha=1;m++;}return m;}
+  return 0;}
+function w203Layer(x0,x1,y0,y1){E203.drawn=0;if(E203.off||!G)return;const C=E203.cell,t=G.t||0,i0=Math.floor(x0/C),i1=Math.floor(x1/C),j0=Math.floor(y0/C),j1=Math.floor(y1/C);
+  let n=0;const keep=E203.last;keep.length=0;
+  for(let j=j0;j<=j1&&n<E203.cap;j++)for(let i=i0;i<=i1&&n<E203.cap;i++){const c=w203Cell(i,j);if(!c.k)continue;n+=w203Draw(c,t);if(keep.length<40)keep.push([c.x,c.y,c.k,c.b]);}
+  const F=E203.fcell,fi0=Math.floor(x0/F),fi1=Math.floor(x1/F),fj0=Math.floor(y0/F),fj1=Math.floor(y1/F);
+  for(let j=fj0;j<=fj1&&n<E203.cap;j++)for(let i=fi0;i<=fi1&&n<E203.cap;i++){const c=w203FCell(i,j);if(!c.k)continue;n+=w203Draw(c,t);if(keep.length<60)keep.push([c.x,c.y,c.k,c.b]);}
+  E203.drawn=n;}
+{const _sl=drawSeaLow;drawSeaLow=function(x0,y0,x1,y1){const r=_sl.apply(this,arguments);try{w203Layer(x0,x1,y0,y1);}catch(e){if(!E203.err)E203.err=String(e&&e.stack||e);}return r;};}
 function drawWorld(){
   const z=cam.z;ctx.setTransform(DPR*z,0,0,DPR*z,DPR*(VW/2-cam.x*z),DPR*(VH/2-cam.y*z));
   if(G.shake>0){ctx.translate(R(-G.shake,G.shake),R(-G.shake,G.shake));}

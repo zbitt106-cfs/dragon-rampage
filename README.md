@@ -1621,3 +1621,18 @@ Midgard is now home to its own wildlife and Norse mythical creatures, and they a
 - Both sides still go for the dragon when it comes close and low. You can eat them all (the giants and trolls only once they are worn down). Defeats are dizzy stars and a friendly puff, with no gore. A new "Midgard · Wild things" section is in the tally.
 
 Screenshots: q201f_raid_{desktop,iphone} (beasts raiding Midgardhjem while the Vikings fight back), q201f_beasts_{desktop,iphone} (all nine creatures).
+
+## Batch 203: every body of water is teeming with life
+
+All the water in the world is now full of life: the open oceans, the southern ocean by Jörmungandr, the far southern waters, the castle lake and the rivers.
+
+- **Oceans:** fish schools swirling in rings, leaping fish with splash rings, dolphin pods that jump and dive, whales that blow spouts, sea turtles paddling, pink and lilac jellyfish, and seals bobbing near the shores.
+- **Lakes and rivers:** schools of fish and leaping fish on a finer grid, so even narrow rivers have life.
+- This sits on top of the existing sea animals (the schools, sharks, whales, dolphins, orcas and seals you can eat), which are unchanged.
+- It is light enough for iPhone. It is a draw-only layer with nothing to simulate, only what is on screen is drawn, and there is a per-frame cap. On the test iPhone it adds about 1.4 ms per frame at a busy sea view.
+
+Before and after:
+- Eastern ocean: `screenshots/q203_before_east_*.png` → `screenshots/q203_east_*.png`
+- Southern ocean: `screenshots/q203_before_south_*.png` → `screenshots/q203_south_*.png`
+- Castle lake: `screenshots/q203_before_lake_*.png` → `screenshots/q203_lake_*.png`
+- River: `screenshots/q203_before_river_*.png` → `screenshots/q203_river_*.png`
