@@ -14422,6 +14422,152 @@ function w205DrawLeft(c,t,id){const x=c.x,y=c.y,p=c.p,k=c.k,ok=i=>!w205Gone(id,i
     ctx.globalAlpha=.55;ell(bx,by,7*pu,5/pu,j%2?'#e0b8f0':'#f4c8dc');ctx.strokeStyle='rgba(240,210,240,.5)';ctx.lineWidth=1;for(let l=-1;l<=1;l++){ctx.beginPath();ctx.moveTo(bx+l*3,by+3);ctx.quadraticCurveTo(bx+l*3+Math.sin(t*3+l)*3,by+9,bx+l*3,by+14);ctx.stroke();}ctx.globalAlpha=1;m++;}return m;}
   return 0;}
 {const _ng=newGame;newGame=function(){W203EAT.clear();E205.eaten=0;E205.kinds={};return _ng.apply(this,arguments);};}
+
+// ================= 204d / 204e / 207 / 208: two-player parity (every "D-only" path audited so P1 and P2 both match one player) =================
+// In 2P the world update runs with the global D = the primary dragon (P1 while alive), so every per-frame hook that read D directly only
+// ever looked at P1. Audit results, all fixed here (1P is unchanged: every hook passes straight through unless a 2P game is running):
+//  204d  the magic/wind barrier, the Jormungandr wall, the soft world edges and the lair rest-heal were only applied to D -> P2 flew straight
+//        through the magic barrier and mountains. Now every live dragon is pushed back exactly like P1 after each world tick.
+//  204e  a dragon that fell while carrying the princess left her 'carried' forever (the respawned dragon even delivered her at once) -> she now
+//        hops back to her tower; King William's rescue charge, the keep roof's rebuild check and the rescue tally followed only P1 -> they
+//        follow the carrier / nearest dragon; the castle's rescue party chases whichever dragon carries the egg.
+//  207   the Lumenspire (and Doomforge) garrison only spawned near P1, never respawned once its egg was no longer in the nest, and the
+//        champions, town folk, war squads, magic turrets and arrows/frost bolts/thrown axes all looked only at P1. Castles are now ALWAYS
+//        defended: the garrison keeps re-mustering (slower once the egg is gone) and everything uses the NEAREST live dragon.
+//  208   the griffin health bar showed whenever the dragon was within 900 px, and a stale 'last hit' time from the previous game/level kept it
+//        on screen across the whole map. Now it shows only while the griffin is fighting a dragon near that dragon.
+const E204de={v:1,err:null,grabFirst:0,barP2:0,edgeP2:0,prDrop:0,prSweep:0,kaNear:0,roofNear:0,garRe:0,popNear:0,turNear:0,projP2:0,axeP2:0,resChase:0,grBar:0,grHide:0};
+function tdErr(e){if(!E204de.err)E204de.err=String(e&&e.stack||e);}
+function tdLive(){return !!(TP.on&&TP.dr[0]&&TP.dr[1]);}
+function tdDs(){if(!tdLive())return [D];const a=[];for(let i=0;i<2;i++)if(tpAlive(i))a.push(TP.dr[i]);return a.length?a:[D];}
+function tdMin(x,y){let b=1e18;for(const d of tdDs()){const q=Math.hypot(d.x-x,d.y-y);if(q<b)b=q;}return b;}
+let TD_BART=-9;
+// ---- 204d: barriers, edges and the lair rest for every live dragon ----
+function tdGuard(d,dt,prim){const D0=D;D=d;try{
+  if(!prim&&d.nrKb){const k=d.nrKb;d.x+=k.vx*dt;d.y+=k.vy*dt;k.vx*=Math.pow(.05,dt);k.vy*=Math.pow(.05,dt);k.t-=dt;d.x=clamp(d.x,WX0+40,WX1-40);d.y=clamp(d.y,WY0+40,WY1-40);if(k.t<=0)d.nrKb=null;}
+  if(!G.nrOpen&&nrBarZone(d.x,d.y)){nrBarPush(d,false);if(!prim){E204de.barP2++;if(G.t-TD_BART>4){TD_BART=G.t;showToast(d.x>coastX(d.y)?'🌪️ Strong magic winds blow P'+(TP.dr[1]===d?2:1)+' back — defeat the Wizard!':'🔮 A magic barrier blocks P'+(TP.dr[1]===d?2:1)+' — defeat the Wizard!');}}}
+  if(!prim&&typeof jmBeaten==='function'&&!jmBeaten()&&vkBarPush(d)){E204de.barP2++;if(G.t-(typeof JM_HINT==='number'?JM_HINT:-9)>4){JM_HINT=G.t;showToast('🐍 Jörmungandr bars the way — beat the serpent to reach the Viking lands!');}}
+  if(!prim){
+    if(!G.over&&!G.won&&d.alt<.3&&Math.hypot(d.x-LAIR.x,d.y-LAIR.y)<170){if(d.hp<d.maxHp){d.hp=Math.min(d.maxHp,d.hp+(G.easy?12:8)*dt);d.healFx=Math.max(d.healFx||0,.15);}d.st=Math.min(d.maxSt,d.st+25*dt);}
+    const push=(v,a,b)=>v<a?(a-v):v>b?(b-v):0,px=push(d.x,WX0+220,WX1-220),py=push(d.y,WY0+260,WY1-220);
+    if(px||py){d.x+=px*2*dt;d.y+=py*2*dt;E204de.edgeP2++;}}
+  }finally{D=D0;}}
+// ---- 204e: princess ----
+{const _f=tpFall;tpFall=function(i){let had=false,d=null;try{d=TP.dr[i];had=!!(d&&d.princess);}catch(e){}
+  const r=_f.apply(this,arguments);
+  try{if(had&&d&&TP.down[i]>0){d.princess=false;d.quip=null;d.quipT=0;if(PR.state==='carried'){PR.state='tower';E204de.prDrop++;
+      showToast('👸 P'+(i+1)+' dropped Princess Elizabeth — she hurried back to her tower!');}}}catch(e){tdErr(e);}
+  return r;};}
+function tdCarrier(){for(let i=0;i<2;i++){const d=TP.dr[i];if(d&&tpAlive(i)&&d.princess)return d;}return null;}
+{const _k=updKA;updKA=function(dt){if(!tdLive()||!TP.live)return _k.apply(this,arguments);
+  let t=tdCarrier();if(!t)t=tpNear(KA.hx,KA.hy)||D;if(t===D)return _k.apply(this,arguments);
+  const D0=D;D=t;E204de.kaNear++;try{return _k.apply(this,arguments);}finally{D=D0;}};}
+tpWrapNear('updKeepRoof',()=>KEEP_POS);
+{const _nu=nrUpd;nrUpd=function(u,dt){if(!u||!u.ccRes||!tdLive()||!TP.live)return _nu.apply(this,arguments);
+  const k=u.ccRes;let c=null;for(let i=0;i<2;i++){const d=TP.dr[i];if(d&&tpAlive(i)&&d.nrEgg===k)c=d;}
+  if(!c||c===D)return _nu.apply(this,arguments);
+  const D0=D,lv=TP.live;D=c;TP.live=false;E204de.resChase++;try{return _nu.apply(this,arguments);}finally{D=D0;TP.live=lv;}};}
+// the grab (princess with her roof open, or an egg at its nest) takes priority over every bite hook (King William's golden armour, big
+// beasts, boss chomps...): those sit in front of tryEat and swallowed the E / bite press before tryGrab ever ran, so a dragon standing
+// next to the princess (with the king at the keep door) just got 'CLANG!' instead of picking her up
+function tdGrabReady(){if(!G||D.princess||D.nrEgg)return false;const mx=D.x+Math.cos(D.ang)*60,my=D.y+Math.sin(D.ang)*60;
+  if(PR.state==='tower'&&roofOpen()&&(Math.hypot(D.x-PR.x,D.y-PR.y)<120||Math.hypot(mx-PR.x,my-PR.y)<110))return true;
+  for(const e of Object.values(NR_EGG)){if(eggState(e.k)!=='nest')continue;const p=eggPos(e);if(Math.hypot(D.x-p.x,D.y-p.y)<120||Math.hypot(mx-p.x,my-p.y)<110)return true;}
+  return false;}
+{const _te=tryEat;tryEat=function(){if(G&&scene==='play'&&!G.over&&!G.won&&!(D.eatCD>0)){let rd=false;try{rd=tdGrabReady();}catch(e){tdErr(e);}
+    if(rd){let g=false;try{g=tryGrab();}catch(e){tdErr(e);}if(g){E204de.grabFirst++;return;}}}
+  return _te.apply(this,arguments);};}
+// ---- 207: castles are always defended ----
+eggGuards=function(e,dt){const c=NR_CC[e.cc];if(tdMin(c.x,c.y)>1900)return;
+  e.g=e.g.filter(u=>!u.gone&&(!u.dead||G.t-(u.koAt||(u.koAt=G.t))<60));const alive=e.g.filter(u=>!u.dead).length;
+  if(e.g.length<CC_GAR[c.k].length&&G.t-e.gT>.6){if(eggState(e.k)!=='nest')E204de.garRe++;e.gT=G.t;const L=CC_GAR[c.k],i=e.g.length,a=i/L.length*TAU;
+    const u=nrSpawn(L[i],c.x+Math.cos(a)*200,c.y+Math.sin(a)*130,{home:{x:c.x-CC_W+40,y:c.y-CC_H+40,w:CC_W*2-80,h:CC_H*2-80},eggG:e.k,ccG:c.k});e.g.push(u);}
+  // the patrol walks the outside of the walls
+  e.p=(e.p||[]).filter(u=>!u.dead&&!u.gone);if(e.p.length<CC_PAT[c.k].length&&G.t-(e.pT||-99)>1.5){e.pT=G.t;const sp=CC_PAT[c.k][e.p.length];
+    e.p.push(nrSpawn(sp,c.x+R(-CC_W,CC_W),c.y+CC_H+120,{home:{x:c.x-CC_W-260,y:c.y-CC_H-200,w:CC_W*2+520,h:CC_H*2+400},ccP:c.k,role:'ccpat'}));}
+  return alive;};
+g192Tick=function(dt){if(scene!=='play'||!G)return;
+  for(const k of ['W','B']){if(G['g192'+k]===undefined)G['g192'+k]='up';
+    // 192b/c/d: his guardian dragon died (the guardian count dropped to 0 while not hatching) -> egg already back inside via eggReturn, champion back
+    const gd=G['nrGd'+k]||0,pk='g192pg'+k;if((G[pk]||0)>0&&gd<=0){g192Respawn(k,k==='W'?'🧝 The white guardian is gone: Elandor the Elf Champion stands guard over the white egg again':'🪓 The black guardian is gone: Grimtusk the Orc Warlord stands guard over the black egg again');G.g192DragonDeaths=(G.g192DragonDeaths||0)+1;}
+    G[pk]=gd;
+    let u=G192.U[k];
+    if(u&&(u.gone||(u.dead&&u.g192Gone))){G192.U[k]=u=null;}
+    if(u&&u.dead){G['g192'+k]='down';G['g192hp'+k]=0;G.g192Beat=(G.g192Beat||0)+1;G192.stats.beaten++;G192.U[k]=null;u=null;
+      showToast(k==='W'?'💫 Elandor the Elf Champion is dizzy and puffs away! He returns when the white guardian dragon is gone, or next castle level':'💫 Grimtusk the Orc Warlord is dizzy and puffs away! He returns when the black guardian dragon is gone, or next castle level');}
+    const c=NR_CC[G192[k].cc],dc=tdMin(c.x,c.y);
+    if(!u&&g192Up(k)&&dc<G192.SPAWN&&!G.over)u=g192Spawn(k);
+    if(u&&!u.dead&&u.st!=='hunt'&&dc>G192.DESPAWN){G['g192hp'+k]=u.hp;u.g192Gone=1;nrGone(u);G192.U[k]=null;u=null;}
+    if(u&&!u.dead&&u.st==='hunt'&&dc>G192.FAR+600){G['g192hp'+k]=u.hp;u.g192Gone=1;nrGone(u);G192.U[k]=null;u=null;}
+    if(u&&!u.dead)G['g192hp'+k]=u.hp;
+    // nobody to carry the dropped black egg while the dragon is far away: Grimtusk does it off-screen
+    if(k==='B'&&!u&&g192Drop('B')&&g192Up('B')&&eggState('B')==='nest'){G.g192BoffT=(G.g192BoffT||0)+dt;if(G.g192BoffT>G192.FETCH_OFF){G.g192BdX=0;G.g192BdY=0;G.g192BoffT=0;G192.stats.fetched++;}}else if(k==='B')G.g192BoffT=0;
+    if(k==='B'&&eggState('B')!=='nest'&&g192Drop('B')){G.g192BdX=0;G.g192BdY=0;if(u)u.hold=0;}}
+  g192UpdP(dt);};
+{const _p=nrPop;nrPop=function(dt){if(!tdLive()||!TP.live)return _p.apply(this,arguments);
+  NR_POPT-=dt;if(NR_POPT>0)return;NR_POPT=1;E204de.popNear++;
+  for(const t of NR_TOWNS){const d=tdMin(t.x,t.y);
+    if(t.res){const live=NRU.filter(u=>u.town===t&&!u.dead);if(!live.length){t.res=0;t.cool=G.t+60;}else if(d>3000){for(const u of live)nrGone(u);t.res=0;}}
+    else if(d<1800&&!(t.cool>G.t)){t.res=1;for(const sp of NR_RES[t.k]){const a=R(0,TAU),r=R(80,260);nrSpawn(sp,t.x+Math.cos(a)*r,t.y+Math.sin(a)*r*.7,{role:'res',town:t,home:{x:t.x-330,y:t.y-230,w:660,h:460}});}}}
+  for(const u of NRU){if(u.dead||u.role!=='amb')continue;if(tdMin(u.x,u.y)>3300)nrGone(u);}
+  for(const dr of tdDs()){if(!(dr.y<MWY0+1600))continue;let n=0;for(const u of NRU)if(!u.dead&&u.role==='amb'&&Math.hypot(u.x-dr.x,u.y-dr.y)<=3300)n++;
+    for(let k=0;k<3&&n<22;k++){const a=R(0,TAU),r=R(900,1700),x=dr.x+Math.cos(a)*r,y=dr.y+Math.sin(a)*r*.75;if(y>nrEdge(x)-80||x>coastX(y)-80||inSea(x,y)||y<WY0+400||x<WX0+300)continue;
+      const rk=nrRealm(x,y);if(!rk)continue;if(NR_TOWNS.some(t=>Math.hypot(t.x-x,t.y-y)<350))continue;const sp=nrPick(NR_AMB[rk]);
+      if(NRS[sp].side==='L'&&y<nrDarkY(x)-NR_BORDER_M)continue;nrSpawn(sp,x,y,{role:'amb',home:{x:x-350,y:y-260,w:700,h:520}});n++;}}};}
+{const _s=nrSqDist;nrSqDist=function(sq){if(!tdLive()||!TP.live)return _s.apply(this,arguments);return tdMin(sq.x,sq.y);};}
+// magic turrets: each one wakes up for (and aims at) the dragon nearest to it; their frost bolts / lightning land on that dragon
+const TD_DUMMYTUR={x:1e9,y:1e9,st:'ruin',reT:1e18,kind:'ice',side:'L',hp:0};
+function tdIsDr(t){return t===TP.dr[0]||t===TP.dr[1];}
+{const _tu=nrTurUpd;nrTurUpd=function(dt){if(!tdLive()||!TP.live||!NR_TUR.length)return _tu.apply(this,arguments);
+  const T0=NR_TUR,B0=NR_TB,D0=D,outB=[];let any=false;
+  try{for(let i=0;i<2;i++){const d=TP.dr[i];if(!tpAlive(i))continue;
+      const subT=T0.filter(t=>tpNear(t.x,t.y)===d),subB=B0.filter(b=>b.tg===d||(d===D0&&!tdIsDr(b.tg)));
+      NR_TUR=subT.length?subT:[TD_DUMMYTUR];NR_TB=subB;D=d;_tu.call(this,dt);for(const b of NR_TB)outB.push(b);any=true;if(d!==D0&&subT.length)E204de.turNear++;}
+    if(!any){NR_TUR=T0;NR_TB=B0;D=D0;return _tu.apply(this,arguments);}}
+  finally{NR_TUR=T0;D=D0;if(any)NR_TB=outB;else NR_TB=B0;}};}
+// arrows / pebbles / webs from realm shooters, and Grimtusk's thrown axes, hit the dragon they were aimed at
+{const _u=nrUpdP;nrUpdP=function(dt){if(!tdLive()||!TP.live||!NR_P.length)return _u.apply(this,arguments);
+  const all=NR_P,D0=D,out=[],part=[[],[],[]];for(const p of all)part[p.tgt===TP.dr[0]?0:p.tgt===TP.dr[1]?1:2].push(p);let did2=false;
+  try{for(let i=0;i<2;i++){const d=TP.dr[i];if(!tpAlive(i))continue;const sub=part[i].concat(d===D0?part[2]:[]);if(d===D0)did2=true;
+      if(!sub.length)continue;NR_P=sub;D=d;_u.call(this,dt);for(const p of NR_P)out.push(p);if(i!==TP.prim)E204de.projP2++;}
+    if(!did2&&part[2].length){NR_P=part[2];D=D0;_u.call(this,dt);for(const p of NR_P)out.push(p);}}
+  finally{D=D0;NR_P=out;}};}
+{const _v=g192Volley;g192Volley=function(u,C,mul){const n0=G192.P.length;const r=_v.apply(this,arguments);for(let i=n0;i<G192.P.length;i++)G192.P[i].tgtD=D;return r;};}
+{const _u=g192UpdP;g192UpdP=function(dt){if(!tdLive()||!TP.live||!G192.P.length)return _u.apply(this,arguments);
+  const all=G192.P,D0=D,out=[],part=[[],[],[]];for(const p of all)part[p.tgtD===TP.dr[0]?0:p.tgtD===TP.dr[1]?1:2].push(p);let did2=false;
+  try{for(let i=0;i<2;i++){const d=TP.dr[i];if(!tpAlive(i))continue;const sub=part[i].concat(d===D0?part[2]:[]);if(d===D0)did2=true;
+      if(!sub.length)continue;G192.P=sub;D=d;_u.call(this,dt);for(const p of G192.P)out.push(p);if(i!==TP.prim)E204de.axeP2++;}
+    if(!did2&&part[2].length){G192.P=part[2];D=D0;_u.call(this,dt);for(const p of G192.P)out.push(p);}}
+  finally{D=D0;G192.P=out;}};}
+// ---- the per-frame guard + princess bookkeeping, after the whole world update ----
+{const _up=update;update=function(dt){const r=_up.apply(this,arguments);
+  if(tdLive()&&G&&scene==='play'&&!G.won)try{const p=TP.prim;for(let i=0;i<2;i++){if(!tpAlive(i))continue;tdGuard(TP.dr[i],dt,i===p);}
+      const c=tdCarrier();
+      if(c&&!G._prCap&&typeof TALLY!=='undefined'){G._prCap=1;TALLY.prGame++;TALLY.prAll++;if(typeof tallySave==='function')tallySave();}
+      if(!c&&PR.state==='carried'&&!G.pr190Held&&!G.over){G.tdPrStale=(G.tdPrStale||0)+dt;if(G.tdPrStale>.5){PR.state='tower';E204de.prSweep++;G.tdPrStale=0;}}else G.tdPrStale=0;
+    }catch(e){tdErr(e);}
+  return r;};}
+// ---- 208: the griffin's health bar ----
+function grReset208(){GR.lastD=-99;GR.hitT=-9;GR.toastT=-99;GR.foeT=0;GR.engT=-99;}
+{const _ng=newGame;newGame=function(){const r=_ng.apply(this,arguments);try{grReset208();}catch(e){tdErr(e);}return r;};}
+{const _nl=nextLevel;nextLevel=function(){const r=_nl.apply(this,arguments);try{grReset208();}catch(e){tdErr(e);}return r;};}
+{const _sa=svApply;svApply=function(){const r=_sa.apply(this,arguments);try{grReset208();}catch(e){tdErr(e);}return r;};}
+{const _hd=hurtDragon;hurtDragon=function(d,src){if(src==='griffin'&&typeof d==='number'&&d>0&&G&&!G.over)GR.engT=G.t;return _hd.apply(this,arguments);};}
+{const _g=grUpd;grUpd=function(dt){const r=_g.apply(this,arguments);try{if(GR.on&&GR.koT<=0&&GR.act&&GR.act.isD)GR.engT=G.t;}catch(e){}return r;};
+ for(const k of Object.keys(_g))grUpd[k]=_g[k];}
+function grBarOn208(){if(scene!=='play'||!G||!GR.on||grDown()||!GR.maxHp||GR.koT>0||GR.hp<=0||G.won)return false;
+  const dd=Math.hypot(D.x-GR.x,D.y-GR.y),t=G.t,rec=a=>typeof a==='number'&&t>=a&&t-a<6;
+  if(dd>1250)return false;
+  if(rec(GR.lastD)||rec(GR.engT))return true;
+  if(!G.over&&dd<GR_K.aggro*1.1){const fd=GR.foe?Math.hypot(GR.foe.x-GR.x,GR.foe.y-GR.y):1e9;return !GR.foe||dd<fd*.8;}
+  return false;}
+{const _h=drawHUD;drawHUD=function(){if(TP.on&&scene==='play'&&TP.dr[1]&&!TP.inView)return _h.apply(this,arguments);
+  const on=scene==='play'&&G&&GR.on&&!grDown()&&GR.maxHp>0;let m=0;if(on){m=GR.maxHp;GR.maxHp=0;}
+  try{_h.apply(this,arguments);}finally{if(on)GR.maxHp=m;}
+  if(!on)return;
+  try{if(grBarOn208()){const S=hudSlot('griffin',Math.min(384,VW*.55+4),16),w=S.w-4,x=S.x+2,y=S.y+2+(TP.on&&TP.inView?34:0),lab=`🦅 Griffin · ${Math.ceil(GR.hp)}/${GR.maxHp}`;
+      rect(x-2,y-2,w+4,16,'rgba(0,0,0,.6)');rect(x,y,w*Math.max(0,GR.hp)/GR.maxHp,12,'#e0b050');txt(lab,S.cx,y+10,hudFit(lab,S.w-6,11),'#fff','center');G.grBar=G.fc;E204de.grBar++;}
+    else E204de.grHide++;}catch(e){tdErr(e);}};}
 function drawWorld(){
   const z=cam.z;ctx.setTransform(DPR*z,0,0,DPR*z,DPR*(VW/2-cam.x*z),DPR*(VH/2-cam.y*z));
   if(G.shake>0){ctx.translate(R(-G.shake,G.shake),R(-G.shake,G.shake));}
