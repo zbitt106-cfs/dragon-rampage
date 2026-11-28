@@ -1636,3 +1636,14 @@ Before and after:
 - Southern ocean: `screenshots/q203_before_south_*.png` → `screenshots/q203_south_*.png`
 - Castle lake: `screenshots/q203_before_lake_*.png` → `screenshots/q203_lake_*.png`
 - River: `screenshots/q203_before_river_*.png` → `screenshots/q203_river_*.png`
+
+## Batch 201h–201l (V4): Jarl James, ruler of the Viking lands
+
+- **201h:** Jarl James rules the Viking lands (Midgard) from his great turf-roofed longhouse in Midgardhjem, with dragon-head gables and painted shields. It shows on the big map.
+- **201i:** He is the one King William pays for Viking mercenaries. Every hire's gold goes to Jarl James, and the hire banner says so. The hired warships come from his lands.
+- **201j:** He is a boss. Come close and low to his longhouse and he grabs his great axe and storms out with his huscarls. He chops at the dragon, throws axes, falls back to his hearth to heal when badly hurt, and comes back with a fiercer second wind.
+- **201k:** He is HARDER than King William: 900 health at level 1 (King William has 300), 14 damage per chop (King William does 8), faster swings, thrown axes and a quicker second wind.
+- **201l:** His gold grows with every hire King William pays. Knock him out dizzy on his second wind and the hoard spills out as coins for the dragon (anything over 120 coins goes straight into your hoard).
+- Family-friendly, like King William: he can never be eaten or killed. At worst he sees stars for a while.
+
+Screenshots: `screenshots/q201h_longhouse_*.png` (the longhouse), `screenshots/q201h_boss_*.png` (the boss fight), `screenshots/q201h_dizzy_hoard_*.png` (knocked out dizzy, the hoard spills).

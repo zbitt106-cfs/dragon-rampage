@@ -14006,6 +14006,126 @@ function w203Layer(x0,x1,y0,y1){E203.drawn=0;if(E203.off||!G)return;const C=E203
   for(let j=fj0;j<=fj1&&n<E203.cap;j++)for(let i=fi0;i<=fi1&&n<E203.cap;i++){const c=w203FCell(i,j);if(!c.k)continue;n+=w203Draw(c,t);if(keep.length<60)keep.push([c.x,c.y,c.k,c.b]);}
   E203.drawn=n;}
 {const _sl=drawSeaLow;drawSeaLow=function(x0,y0,x1,y1){const r=_sl.apply(this,arguments);try{w203Layer(x0,x1,y0,y1);}catch(e){if(!E203.err)E203.err=String(e&&e.stack||e);}return r;};}
+
+// ======================= queue 201h–201l (V4): JARL JAMES, ruler of the Viking lands =======================
+// 201h: Jarl James rules Midgard from his longhouse in Midgardhjem.
+// 201i: he is the one King William pays for every Viking mercenary hire (the hired ships sail from his lands, Iceland).
+// 201j/k: he is a boss the dragon can fight at his longhouse. He works like King William, but HARDER: more health, bigger hits,
+//   thrown axes, a shorter arming time, a quicker second wind, and his huscarls (the Midgardhjem household) fight beside him.
+// 201l: every hire King William pays goes into Jarl James's hoard in the longhouse; knock him out dizzy and the hoard spills for the dragon.
+// Family-friendly like the king: he can never be eaten or killed; at worst he sees stars for a while.
+const E201h={v:1,arm:0,outs:0,flees:0,winds:0,dizzy:0,spills:0,spillGold:0,paid:0,err:null};
+const JJ_CFG={trigR:560,arm:2.2,walk:80,flee:.25,floor:.12,heal:.04,cd:30,backAt:.9,calm:25,dizzy:25,reach:74,throwMin:110,throwMax:440,leash:950,coinCap:120};
+const JJ={phase:'home',t:0,u:null,hp:0,maxHp:0,inT:-99,calmT:0,wind:0,dzT:0,atkT:0,axeT:0};
+function jjStats(){const l=Math.max(1,(G&&G.lvl)||1),ez=!!(G&&G.easy);
+  return{hp:Math.round(Math.min(2400,900+150*(l-1))*(ez?.75:1)),dmg:Math.round(Math.min(32,14+2.2*(l-1))*(ez?.7:1)),atkCd:.9,
+    axe:Math.round((8+1.5*l)*(ez?.7:1)),axeCd:2.2,sp:105,windSp:132};}
+if(typeof KDEF==='object')KDEF.jarlhall={name:"Jarl James's longhouse",hp:9999,cost:[0,0],gold:[0,0],pts:0,alarm:0,sz:80};
+if(typeof COST==='object')COST.jarlhall=[0,0];
+if(typeof STRUCT_NAME==='object')STRUCT_NAME.jarlhall="Jarl James's longhouse";
+function jjHall(){return typeof structures!=='undefined'?structures.find(s=>s&&s.kind==='jarlhall'):null;}
+function jjDoor(){const h=jjHall();return h?{x:h.x,y:h.y+16}:{x:0,y:13100};}
+function jjInit(){if(G&&!(G.jjGold>=0))G.jjGold=150+25*Math.max(1,G.lvl||1);}
+function jjPlant(){if(typeof structures==='undefined')return;for(let i=structures.length-1;i>=0;i--)if(structures[i]&&structures[i].kind==='jarlhall')structures.splice(i,1);
+  const g=typeof VKG!=='undefined'?VKG.find(z=>z&&z.vks&&z.name==='Midgardhjem'):null,cx=g?g.cx:0,cy=g?g.cy:13100;
+  let p=null;for(const[dx,dy]of[[0,-330],[0,-400],[-120,-360],[120,-360],[0,330],[-330,0],[330,0]]){const x=cx+dx,y=cy+dy;
+    if(typeof vkHSiteOK==='function'&&vkHSiteOK(x,y)&&vkHSiteOK(x-70,y)&&vkHSiteOK(x+70,y)&&!structures.some(s=>s&&s.kind==='vkhome'&&Math.hypot(s.x-x,s.y-y)<130)){p={x,y};break;}}
+  if(!p)p={x:cx,y:cy-330};
+  if(typeof vkHClear==='function')vkHClear(p.x,p.y,130);
+  const s=addStruct('jarlhall',p.x,p.y,-1);s.hp=s.maxHp=9999;s.state='ok';s.build=1;s.hasGold=false;s.jarl=1;s.mat='wood';
+  jjReset();jjInit();}
+function jjReset(){if(JJ.u){JJ.u.dead=true;JJ.u.gone=true;const i=units.indexOf(JJ.u);if(i>=0)units.splice(i,1);}
+  Object.assign(JJ,{phase:'home',t:0,u:null,hp:0,maxHp:0,inT:-99,calmT:0,wind:0,dzT:0,atkT:0,axeT:0});}
+// ---- 201i/201l: King William pays Jarl James for every hire; the gold grows his hoard ----
+{const _h=vkHireStep;vkHireStep=function(){const n0=G.vkHired||0;const r=_h.apply(this,arguments);const d=(G.vkHired||0)-n0;
+  if(d>0){const cost=G.hard?VK.hCost:VK.cost;jjInit();G.jjGold+=cost*d;G.jjPaid=(G.jjPaid||0)+cost*d;G.jjHires=(G.jjHires||0)+d;E201h.paid+=cost*d;
+    if(G.banner&&/hired Viking mercenaries/.test(G.banner.text||''))G.banner.sub=(G.banner.sub||'')+` · paid to Jarl James, whose longhouse hoard is now ${G.jjGold} gold`;}
+  return r;};}
+// ---- the boss ----
+function jjThreat(){const h=jjHall();if(!h||G.over||G.won)return false;return Math.hypot(D.x-h.x,D.y-h.y)<JJ_CFG.trigR&&D.alt<.6;}
+function jjSpawn(msg){const S=jjStats(),p=jjDoor();JJ.maxHp=S.hp;if(!(JJ.hp>0))JJ.hp=S.hp;
+  const u=mkUnit('knight',p.x,p.y+8,{hp:JJ.hp,maxHp:S.hp,atk:.6,isJarl:1,born:G.t,anim:0,face:1});
+  JJ.u=u;units.push(u);JJ.phase='fight';JJ.calmT=0;E201h.outs++;float(p.x,p.y-90,msg,'#ffd0a0');if(typeof SFX!=='undefined'&&SFX.play)SFX.play('raidHorn');}
+function jjInside(){const u=JJ.u;if(u){JJ.hp=u.hp;u.dead=true;u.gone=true;const i=units.indexOf(u);if(i>=0)units.splice(i,1);}JJ.u=null;}
+function jjSpill(u){jjInit();const n=Math.max(0,Math.round(G.jjGold||0));if(!n)return;const h=jjHall()||u,c=Math.min(n,JJ_CFG.coinCap);
+  dropCoins(h.x,h.y+30,c);if(n>c){D.gold+=n-c;}G.jjGold=0;E201h.spills++;E201h.spillGold+=n;
+  G.banner={text:"Jarl James's hoard spills out!",sub:`${n} gold, from King William's hire payments${n>c?` · ${n-c} straight to your hoard`:''}`,t:4};}
+function jjDizzy(u){JJ.phase='dizzy';JJ.dzT=JJ_CFG.dizzy;u.dizzy=1;E201h.dizzy++;
+  G.banner={text:'Jarl James is knocked out dizzy!',sub:`Seeing stars for ${JJ_CFG.dizzy} seconds: he can't be hurt or eaten while he cools off`,t:3.2};
+  float(u.x,u.y-90,'Jarl James: "By Odin\'s beard... stars..."','#ffd0a0');jjSpill(u);}
+function updJJ(dt){if(scene!=='play'||!G||G.over||G.won)return;const h=jjHall();if(!h)return;h.hp=h.maxHp;h.fire=0;h.state='ok';JJ.t+=dt;
+  const thr=jjThreat(),p=jjDoor();
+  if(JJ.phase==='home'){if(thr&&G.t-JJ.inT>JJ_CFG.cd){JJ.phase='arm';JJ.t=0;E201h.arm++;float(p.x,p.y-80,'Jarl James: "My axe! Huscarls, to me!"','#ffd0a0');
+      G.banner={text:'Jarl James grabs his great axe!',sub:'The ruler of the Viking lands storms out of his longhouse to fight',t:2.6};}}
+  else if(JJ.phase==='arm'){if(JJ.t>=JJ_CFG.arm)jjSpawn('Jarl James: "Face me, wyrm!"');}
+  else if(JJ.phase==='shelter'){JJ.hp=Math.min(JJ.maxHp,JJ.hp+JJ.maxHp*JJ_CFG.heal*dt);
+    if(thr&&JJ.hp>=JJ.maxHp*JJ_CFG.backAt&&G.t-JJ.inT>=JJ_CFG.cd*.6){JJ.wind=1;E201h.winds++;jjSpawn('Jarl James: "Rested and ready! Again!"');
+      G.banner={text:"Jarl James's second wind!",sub:'Faster and fiercer: this time he will not retreat. Knock him out to win his hoard!',t:3.5};}
+    else if(!thr&&JJ.hp>=JJ.maxHp){JJ.phase='home';JJ.hp=0;JJ.wind=0;}}
+  else if(JJ.u){const u=JJ.u;
+    if(u.dead||u.gone||u.eaten||!(u.hp>0)||!isFinite(u.x)||!isFinite(u.y)){u.dead=false;u.gone=false;u.eaten=false;u.hp=Math.max(u.hp>0?u.hp:0,u.maxHp*JJ_CFG.floor);if(!isFinite(u.x)||!isFinite(u.y)){u.x=p.x;u.y=p.y+8;}}
+    if(units.indexOf(u)<0)units.push(u);JJ.hp=u.hp;
+    if(JJ.phase==='fight'){if(thr||Math.hypot(D.x-u.x,D.y-u.y)<400)JJ.calmT=0;else JJ.calmT+=dt;
+      if(JJ.wind&&u.hp<=u.maxHp*JJ_CFG.floor+.5)jjDizzy(u);
+      else if(!JJ.wind&&u.hp<=u.maxHp*JJ_CFG.flee){JJ.phase='flee';E201h.flees++;float(u.x,u.y-90,'Jarl James: "To the longhouse! I will be back!"','#ffd0a0');
+        G.banner={text:'Jarl James falls back to his longhouse!',sub:'He rests by the hearth and heals, and will soon come out again',t:3};}
+      else if(JJ.calmT>JJ_CFG.calm){JJ.phase='flee';JJ.home=1;}}
+    else if(JJ.phase==='dizzy'){JJ.dzT-=dt;if(JJ.dzT<=0){u.dizzy=0;u.hp=Math.max(u.hp,u.maxHp*.5);JJ.phase='flee';JJ.home=1;JJ.wind=0;float(u.x,u.y-90,'Jarl James: "Bah! Next time, dragon!"','#ffd0a0');}}}
+  else if(JJ.phase==='fight'||JJ.phase==='flee'||JJ.phase==='dizzy'){JJ.phase='home';}}
+function jjStep(u,dt){const S=jjStats(),p=jjDoor(),h=jjHall();u.retreat=false;u.burn=0;u.post=null;JJ.atkT-=dt;JJ.axeT-=dt;u.swing=Math.max(0,(u.swing||0)-dt);u.anim=(u.anim||0)+dt*5;
+  if(JJ.phase==='dizzy'){u.anim=0;return;}
+  if(JJ.phase==='flee'){if(moveTo(u,p.x,p.y+4,S.sp*1.1,dt)||Math.hypot(u.x-p.x,u.y-p.y)<14){jjInside();JJ.inT=G.t;
+      if(JJ.home){JJ.home=0;JJ.phase='home';JJ.hp=0;JJ.wind=0;}else JJ.phase='shelter';}return;}
+  const dd=Math.hypot(D.x-u.x,D.y-u.y),sp=JJ.wind?S.windSp:S.sp;u.face=D.x>=u.x?1:-1;
+  if(h&&Math.hypot(u.x-h.x,u.y-h.y)>JJ_CFG.leash){moveTo(u,h.x,h.y+40,sp,dt);return;}
+  const low=D.alt<.6&&!G.over;
+  if(dd>JJ_CFG.reach-10&&low)moveTo(u,D.x,D.y,sp,dt);
+  if(low&&dd<JJ_CFG.reach&&JJ.atkT<=0){JJ.atkT=S.atkCd*(JJ.wind?.8:1);u.swing=.35;hurtDragon(S.dmg,'spear');G.jjHits=(G.jjHits||0)+1;if(rnd()<.4)float(D.x+R(-20,20),D.y-90,'Great-axe chop! -'+S.dmg,'#ffb0a0');}
+  if(dd>JJ_CFG.throwMin&&dd<JJ_CFG.throwMax&&JJ.axeT<=0){JJ.axeT=S.axeCd*(JJ.wind?.75:1);const a=Math.atan2(D.y-u.y,D.x-u.x),v=400;
+    projs.push({kind:'axe',x:u.x,y:u.y,z:18,vx:Math.cos(a)*v,vy:Math.sin(a)*v,tz:heightOf(D.x,D.y)+15,life:1.4,dmg:S.axe,vkAxe:1});G.jjAxes=(G.jjAxes||0)+1;}}
+{const _uk=updKnight;updKnight=function(u,dt){if(u&&u.isJarl){if(u===JJ.u){try{jjStep(u,dt);}catch(e){if(!E201h.err)E201h.err=String(e&&e.stack||e);}}else{u.dead=true;u.gone=true;}return;}return _uk.apply(this,arguments);};}
+{const _hu=hurtUnit;hurtUnit=function(u,d,src){if(u&&u.isJarl){if(u!==JJ.u||JJ.phase!=='fight'&&JJ.phase!=='flee'||u.dizzy||!(d>0))return;
+    u.hp=Math.max(u.maxHp*JJ_CFG.floor,u.hp-d*.9);u.hitT=G.t;u.hurt=.2;if(src==='fire')u.burn=0;return;}return _hu.apply(this,arguments);};}
+{const _eu=eatUnit;eatUnit=function(u){if(u&&u.isJarl){D.eatCD=Math.max(D.eatCD||0,.7);D.hp-=3*(G.dmgMul||1);D.hurt=.3;float(u.x,u.y-80,"CLANG! Jarl James's mail shirt! He won't be eaten. Knock him out instead",'#ffd27a');return;}return _eu.apply(this,arguments);};}
+{const _ns=nsNoKing;nsNoKing=function(u){return !!(u&&u.isJarl)||_ns.apply(this,arguments);};}
+if(typeof bt173Never==='function'){const _b=bt173Never;bt173Never=function(u){return !!(u&&u.isJarl)||_b.apply(this,arguments);};}
+if(typeof hmTroop==='function'){const _t=hmTroop;hmTroop=function(u){return !(u&&u.isJarl)&&_t.apply(this,arguments);};}
+if(typeof t194Troop==='function'){const _t=t194Troop;t194Troop=function(u){return !(u&&u.isJarl)&&_t.apply(this,arguments);};}
+if(typeof fac181==='function'){const _f=fac181;fac181=function(u){if(u&&u.isJarl)return null;return _f.apply(this,arguments);};}
+{const _hs=hurtStruct;hurtStruct=function(s){if(s&&s.kind==='jarlhall')return;return _hs.apply(this,arguments);};}
+{const _up=update;update=function(dt){const r=_up.apply(this,arguments);if(G&&scene==='play'&&!paused){try{updJJ(dt);}catch(e){if(!E201h.err)E201h.err=String(e&&e.stack||e);}}return r;};}
+// ---- drawing: the longhouse and the jarl ----
+function drawJarlHall(s){const x=s.x,y=s.y;ell(x,y+6,96,18,'rgba(0,0,0,.25)');
+  rect(x-84,y-34,168,38,'#7a4a28');for(let j=0;j<38;j+=6)line(x-84,y-34+j,x+84,y-34+j,'rgba(40,20,8,.35)',1);
+  poly([x-96,y-30,x-72,y-70,x+72,y-70,x+96,y-30],'#4e6a34');poly([x-90,y-34,x-70,y-66,x+70,y-66,x+90,y-34],'#5f7c3e'); // turf roof
+  for(const sd of[-1,1]){line(x+sd*80,y-56,x+sd*98,y-84,'#3a2416',4);ell(x+sd*100,y-87,6,4,'#c8a070');ell(x+sd*101,y-88,1.4,1.4,'#222');} // dragon-head gables
+  rect(x-12,y-26,24,30,'#3a2416');ell(x,y-26,12,6,'#3a2416');
+  for(let i=0;i<4;i++){const sx=x-66+i*20+(i>1?52:0);ell(sx,y-16,7,7,['#8a3a3a','#3a5a8a','#c8a040','#3a7a4a'][i]);ell(sx,y-16,2.4,2.4,'#e8d080');}
+  if(JJ.phase==='home'||JJ.phase==='shelter'){const sm=(G.t*.7)%1;ctx.globalAlpha=.4*(1-sm);ell(x+40,y-80-sm*40,8+sm*10,6+sm*8,'#ccc');ctx.globalAlpha=1;}
+  if(Math.hypot(D.x-x,D.y-y)<1100){jjInit();txt(`🪓 Jarl James's longhouse · hoard ${G.jjGold} gold`,x,y-102,11,'#ffe0a0','center');
+    if(JJ.phase==='shelter'){const f=JJ.maxHp?JJ.hp/JJ.maxHp:1,w=120;txt('Jarl James is resting by the hearth',x,y-118,10,'#ffd0a0','center');rect(x-w/2-2,y-94,w+4,8,'rgba(0,0,0,.6)');rect(x-w/2,y-92,w*f,4,'#7ad070');}
+    if(JJ.phase==='arm'){const k=Math.min(1,JJ.t/JJ_CFG.arm);rect(x-36,y-96,72,8,'rgba(0,0,0,.6)');rect(x-34,y-94,68*k,4,'#ff9a4a');}}}
+{const _dk=drawStructK;drawStructK=function(s){if(s&&s.kind==='jarlhall'){drawJarlHall(s);return true;}return _dk.apply(this,arguments);};}
+function drawJarl(u){const x=u.x,y=u.y,f=u.face||1,k=1.45,g=Math.sin((u.anim||0)*1.5),dz=u.dizzy;ctx.save();ctx.translate(x,y);ctx.scale(k,k);ctx.translate(-x,-y);
+  ell(x,y+1,14,4,'rgba(0,0,0,.25)');line(x-4,y-10,x-4+g*2,y,'#4a3a2a',3.4);line(x+4,y-10,x+4-g*2,y,'#4a3a2a',3.4);
+  ell(x,y-18,10,11,'#7a2a2a');ell(x,y-14,11,5,'#8a6a4a'); // red tunic, fur belt
+  poly([x-10,y-26,x+10,y-26,x+12,y-8,x-12,y-8],'rgba(110,90,70,.65)'); // fur cloak
+  ell(x,y-30,6.4,6.4,'#f0c8a0');poly([x-6,y-29,x+6,y-29,x+4,y-19,x,y-16,x-4,y-19],'#c8662a'); // ginger beard
+  ell(x,y-34,7,4,'#8a8a90');for(const sd of[-1,1])poly([x+sd*6,y-35,x+sd*12,y-42,x+sd*8,y-34],'#e8e0c8'); // helm
+  ell(x+2.4*f,y-31,1.1,1.1,'#222');
+  const sw=u.swing>0?Math.sin((u.swing/.35)*Math.PI):0,ax=x+10*f,ay=y-22;line(ax,ay,ax+(8+sw*6)*f,ay-14+sw*16,'#6a4a2a',2.6);
+  poly([ax+(8+sw*6)*f,ay-14+sw*16,ax+(16+sw*6)*f,ay-18+sw*16,ax+(15+sw*6)*f,ay-8+sw*16],'#d8dde4');
+  ctx.restore();
+  if(dz){for(let i=0;i<3;i++){const an=G.t*5+i*TAU/3;txt('★',x+Math.cos(an)*16,y-64+Math.sin(an)*5,12,'#ffe060','center');}}
+  if(G.t-(u.hitT||-9)<.1){ctx.globalAlpha=.45;ell(x,y-28,18,26,'#fff');ctx.globalAlpha=1;}
+  const w=60,top=y-82;rect(x-w/2-1,top-1,w+2,6,'rgba(0,0,0,.6)');rect(x-w/2,top,w*u.hp/u.maxHp,4,JJ.wind?'#ff7a3a':'#ffb04a');txt('🪓 Jarl James',x,top-4,10,'#ffe0a0','center');}
+{const _dk=drawKnight;drawKnight=function(u){if(u&&u.isJarl){drawJarl(u);return;}return _dk.apply(this,arguments);};}
+{const _dm=drawMap;drawMap=function(mmx,mmy,mmw,big){const r=_dm.apply(this,arguments);try{const h=jjHall();if(big&&h&&(typeof seen!=='function'||seen(h.x,h.y))){const s=mmw/(WX1-WX0);
+    txt("🪓 Jarl James",mmx+(h.x-WX0)*s,mmy+(h.y-WY0)*s-6,10,'#ffd0a0','center',false);}}catch(e){}return r;};}
+// ---- planting, levels and saves ----
+{const _p=vkHPlant;vkHPlant=function(){const r=_p.apply(this,arguments);try{jjPlant();}catch(e){if(!E201h.err)E201h.err=String(e&&e.stack||e);}return r;};}
+{const _sa=svApply;svApply=function(d){const r=_sa.apply(this,arguments);try{jjReset();units=units.filter(u=>!u.isJarl);if(!jjHall())jjPlant();jjInit();}catch(e){}return r;};}
+try{if(typeof structures!=='undefined'&&structures.some(s=>s&&s.kind==='vkhome')&&!jjHall())jjPlant();}catch(e){}
 function drawWorld(){
   const z=cam.z;ctx.setTransform(DPR*z,0,0,DPR*z,DPR*(VW/2-cam.x*z),DPR*(VH/2-cam.y*z));
   if(G.shake>0){ctx.translate(R(-G.shake,G.shake),R(-G.shake,G.shake));}
