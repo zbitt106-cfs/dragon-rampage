@@ -13822,6 +13822,132 @@ if(VK&&VK.corner){VK.corner.x=VK.mouth.x;VK.corner.y=ICE.cy+ICE.ry*.4;}
     if(!had&&JMB.said){G.banner={text:'Jörmungandr bars the way!',sub:'The world-serpent lies above the water, east to west, biting his own tail. Beat him to open the Viking lands.',t:4.5};
       _st('🐍 Jörmungandr spans the southern ocean: "None shall pass, wyrm!"');}
     return r;}finally{showToast=_st;};};}
+
+// ======================= queue 201f/g: Midgard's wild things fight the Vikings =======================
+// 201g (correction to 201f): the native animals (bears, wolves, boars, elk, reindeer) and the Norse mythical creatures
+// (mountain trolls, frost giants, draugr, fire wolves) are ENEMIES of the Vikings, like the dark vs light realms.
+// They roam Midgard (only once Jörmungandr is beaten and the dragon can get there), raid the settlements, and the Vikings come
+// out of their wooden homes to fight them. Both sides still go for the dragon when it comes close. Defeats are dizzy stars and
+// a friendly puff (no gore). Settlements slowly refill their households when it is quiet.
+const E201f={v:1,spawned:0,beastHits:0,vkHits:0,vkKO:0,beastKO:0,refill:0,raids:0};
+const MG_SP={
+  mbear:{hp:48,sp:78,side:'M',dm:5,cd:1.8,food:30,sz:1.25,aggro:240,ani:'bear',k:1.15,say:'Bear swipe!'},
+  mwolf:{hp:16,sp:118,side:'M',dm:2.4,cd:1.2,food:12,sz:.95,aggro:320,ani:'wolf',k:1.05,say:'Snap!'},
+  mboar:{hp:20,sp:96,side:'M',dm:2.6,cd:1.5,food:16,sz:1,aggro:200,ani:'boar',k:1.1,say:'Tusk bonk!'},
+  elk:{hp:34,sp:104,side:'M',dm:3.5,cd:1.9,food:26,sz:1.35,aggro:170,ani:'deer',k:1.45,say:'Antler shove!'},
+  reindeer:{hp:24,sp:112,side:'M',dm:2.5,cd:1.7,food:20,sz:1.1,aggro:160,ani:'deer',k:1.15,say:'Antler poke!'},
+  jotun:{hp:150,sp:50,side:'M',dm:8,cd:2.4,food:45,sz:2,tough:1,aggro:420,fireRes:.75,say:'Frost-giant stomp!'},
+  mtroll:{hp:80,sp:58,side:'M',dm:6,cd:1.6,food:40,sz:1.65,tough:1,regen:1.5,aggro:360,say:'Troll club bonk!'},
+  draugr:{hp:28,sp:84,side:'M',dm:3,cd:1.1,food:14,sz:1.05,aggro:380,say:'Rusty sword clang!'},
+  fwolf:{hp:22,sp:132,side:'M',dm:3,cd:1.1,food:16,sz:1.05,aggro:360,fireRes:.25,ani:'wolf',k:1.1,say:'Fire-wolf bite!'}};
+const MG_NAMES={mbear:'Midgard bears',mwolf:'Midgard wolves',mboar:'Wild boars',elk:'Elk',reindeer:'Reindeer',jotun:'Frost giants',mtroll:'Mountain trolls',draugr:'Draugr',fwolf:'Fire wolves'};
+for(const k in MG_SP){NRS[k]=MG_SP[k];NR_SP.add(k);NR_NAMES[k]=MG_NAMES[k];HEAL[k]=MG_SP[k].food;FOOD[k]=MG_SP[k].food;FAUNA[k]={hp:MG_SP[k].hp,sp:MG_SP[k].sp,zone:'nr'};}
+if(typeof tallyAddSect==='function')tallyAddSect('midgard','Midgard · Wild things','🐺','#bfe0ff',Object.keys(MG_SP).map(k=>[k,MG_NAMES[k]]));
+const MG_ANIMAL=new Set(['mbear','mwolf','mboar','elk','reindeer']);
+function mgIs(u){return !!(u&&u.nr&&NRS[u.species]&&NRS[u.species].side==='M');}
+function mgLand(x,y){return typeof vkLandIn==='function'&&vkLandIn(x,y)&&(typeof vkShoreD!=='function'||-vkShoreD(x,y)>60)&&!(typeof soldierWet==='function'&&soldierWet(x,y));}
+function mgVkLive(u){return u&&u.vk&&!u.dead&&!u.inside&&!u.vkSwim&&!u.inLong;}
+
+// ---- drawing: the animals reuse the regular wildlife art (scaled up), the mythical ones get their own ----
+function mgAni(u,ani,k){const c=Object.assign({},u,{species:ani,nr:0,burn:0});ctx.save();ctx.translate(u.x,u.y);ctx.scale(k,k);ctx.translate(-u.x,-u.y);try{drawAnimal(c);}catch(e){}ctx.restore();}
+function mgAntlers(x,y,s,f,big,col){const hx=x+10*s*f,hy=y-22*s;for(const sd of[-1,1]){const bx=hx+sd*2*s;
+  line(bx,hy,bx+sd*5*s,hy-9*s*(big?1.3:1),col,1.8*s);line(bx+sd*3*s,hy-5*s,bx+sd*8*s,hy-7*s,col,1.4*s);if(big)ell(bx+sd*7*s,hy-11*s,5*s,2.4*s,col);}}
+Object.assign(NR_DRAW,{
+  mbear(x,y,s,f,a,u){mgAni(u,'bear',MG_SP.mbear.k);},
+  mwolf(x,y,s,f,a,u){mgAni(u,'wolf',MG_SP.mwolf.k);},
+  mboar(x,y,s,f,a,u){mgAni(u,'boar',MG_SP.mboar.k);},
+  elk(x,y,s,f,a,u){mgAni(u,'deer',MG_SP.elk.k);mgAntlers(x,y,1.2,f,true,'#d8c49a');},
+  reindeer(x,y,s,f,a,u){mgAni(u,'deer',MG_SP.reindeer.k);ell(x+7*f,y-15,4,3,'#f2efe6');mgAntlers(x,y,1,f,false,'#cdb88a');},
+  fwolf(x,y,s,f,a,u){ctx.globalAlpha=.35+.15*Math.sin(G.t*9+u.id*3);ell(x,y-10,22,13,'#ff8a2a');ctx.globalAlpha=1;
+    mgAni(u,'wolf',MG_SP.fwolf.k);
+    for(let i=0;i<3;i++){const t=(G.t*2+i*.33+u.id)%1;ctx.globalAlpha=1-t;ell(x-6*f+i*5*f,y-20-t*16,2.4,3.2,i%2?'#ffd040':'#ff6a20');}ctx.globalAlpha=1;},
+  mtroll(x,y,s,f,a,u){NR_DRAW.troll(x,y,s,f,a,u);ell(x-3*s,y-25*s,7*s,3*s,'#5a7a3a');ell(x+4*s,y-24*s,5*s,2.6*s,'#6a8a44');},
+  draugr(x,y,s,f,a,u){nrHumanoid(x,y,s,f,a,{leg:'#4a5a5a',body:'#5a6e6a',belt:'#7a6a4a',skin:'#a8c0b8',h:24,wide:.95,head:.95,eye:'#7ae0ff'});
+    ell(x,y-25*s,6.6*s,3.4*s,'#6a6a62');rect(x-.8*s,y-26*s,1.6*s,6*s,'#5a5a52'); // old iron helmet
+    poly([x-7*s,y-20*s,x+7*s,y-20*s,x+9*s,y-4*s,x-9*s,y-4*s],'rgba(60,80,80,.55)'); // tattered cloak
+    ell(x+2.5*s*f,y-24*s,1.4*s,1.4*s,'#9af0ff');
+    const sw=Math.sin(G.t*10+u.id*5);line(x+9*s*f,y-12*s,x+(15+sw*3)*s*f,y-(24-sw*4)*s,'#8a8a80',2*s);
+    if(GFX_HI)ell(x,y-14*s,12*s,16*s,'rgba(140,230,255,.08)');},
+  jotun(x,y,s,f,a,u){nrLegs(x,y,s,a,'#7a90a8',4.5,4);ell(x,y-16*s,12*s,12*s,'#a8c4dc');ell(x-2*s,y-13*s,8*s,7*s,'#c4daea');
+    rect(x-11*s,y-10*s,22*s,4*s,'#6a5a4a');ell(x,y-29*s,7*s,7*s,'#b8d0e4');
+    poly([x-5*s,y-26*s,x+5*s,y-26*s,x+3*s,y-17*s,x,y-15*s,x-3*s,y-17*s],'#f4f8ff'); // frosty beard
+    ell(x-2.5*s,y-30*s,1.2*s,1.2*s,'#2a4a7a');ell(x+2.5*s,y-30*s,1.2*s,1.2*s,'#2a4a7a');
+    line(x+11*s*f,y-20*s,x+17*s*f,y-6*s+a*2*s,'#8ab0d0',4*s);ell(x+18*s*f,y-5*s+a*2*s,4*s,6*s,'#cfeaff');
+    if(GFX_HI){ctx.globalAlpha=.25;ell(x,y-16*s,16*s,18*s,'#e8f6ff');ctx.globalAlpha=1;}}});
+{const _du=nrDrawU;nrDrawU=function(u,ko){const r=_du.apply(this,arguments);
+  if(!ko&&mgIs(u)&&!NRS[u.species].tough&&u.hp<u.maxHp&&Math.hypot(u.x-D.x,u.y-D.y)<700){const s=NRS[u.species].sz||1,w=22*s,top=u.y-46*s;rect(u.x-w/2,top,w,3,'rgba(0,0,0,.5)');rect(u.x-w/2,top,w*u.hp/u.maxHp,3,'#8ad0ff');}
+  return r;};}
+
+// ---- the beasts: they stay on Midgard land and hunt Vikings when the dragon is not their target ----
+{const _ff=nrFindFoe;nrFindFoe=function(u,r){if(!mgIs(u))return _ff.apply(this,arguments);
+  let best=null,bd=r*r;for(const v of units){if(!mgVkLive(v))continue;const dx=v.x-u.x,dy=v.y-u.y,q=dx*dx+dy*dy;if(q<bd){bd=q;best=v;}}return best;};}
+{const _h=nrHit;nrHit=function(v,d,by){if(v&&v.vk){mgHurtVk(v,d,by);return;}const was=v&&!v.dead;const r=_h.apply(this,arguments);
+  if(was&&v.dead&&mgIs(v)&&by&&by.vk){E201f.beastKO++;}return r;};}
+function mgHurtVk(v,d,by){if(!v||v.dead)return;v.hp-=d;v.hitT=G.t;v.mgFoe=by;E201f.beastHits++;
+  if(by&&Math.hypot(v.x-D.x,v.y-D.y)<900&&rnd()<.35)float(v.x+R(-10,10),v.y-40,(NRS[by.species]&&NRS[by.species].say)||'Bonk!','#ffd0a0');
+  if(v.hp<=0){v.hp=0;v.dead=true;E201f.vkKO++;G.mgVkKO=(G.mgVkKO||0)+1;
+    if(Math.abs(v.x-D.x)<2000&&Math.abs(v.y-D.y)<1500){puff(v.x,v.y-10,8,'rgba(235,235,245,',70,8);float(v.x,v.y-36,'Knocked out!','#ffe28a');}}}
+// the northern realms' barrier keeps realm folk inside the north; Midgard's beasts live in the far south, so it must not pull them north
+{const _bp=nrBarPush;nrBarPush=function(o,nr){if(nr&&mgIs(o))return false;return _bp.apply(this,arguments);};}
+// ...and the fantasy-border pass (154) that keeps realm folk north of the realm line skips them too
+{const _fs=fb154Skip;fb154Skip=function(u){if(mgIs(u))return true;return _fs.apply(this,arguments);};}
+{const _nu=nrUpd;nrUpd=function(u,dt){if(!mgIs(u))return _nu.apply(this,arguments);const ox=u.x,oy=u.y;const r=_nu.apply(this,arguments);
+  if(!mgLand(u.x,u.y)){u.x=ox;u.y=oy;u.tgtP=null;}return r;};Object.assign(nrUpd,_nu);}
+
+// ---- Vikings fight back: any Viking on Midgard land goes for a beast nearby (the dragon still comes first when it is close) ----
+let MG_AX=[];
+function mgFoeFor(u,r){let b=null,bd=r*r;for(const v of NRU){if(v.dead||!mgIs(v))continue;const dx=v.x-u.x,dy=v.y-u.y,q=dx*dx+dy*dy;if(q<bd){bd=q;b=v;}}return b;}
+function mgVkFight(u,dt){if(!mgVkLive(u)||G.over)return false;if(!(typeof vkLandIn==='function'&&vkLandIn(u.x,u.y)))return false;
+  const dd=Math.hypot(u.x-D.x,u.y-D.y);if(dd<520&&D.alt<.6)return false; // the dragon is right here: fight it as usual
+  const g=typeof vkG==='function'?vkG(u.vkg):null,R0=u.vkh?720:380;
+  if(!u.mgT||u.mgT.dead||!mgIs(u.mgT)||Math.hypot(u.mgT.x-u.x,u.mgT.y-u.y)>R0*1.4){if((u.mgSeek=(u.mgSeek||0)-dt)<=0){u.mgSeek=R(.3,.6);u.mgT=mgFoeFor(u,R0);}}
+  const T=u.mgT;if(!T||T.dead)return false;
+  u.mgFight=G.t;u.inside=false;u.mgAtk=Math.max(0,(u.mgAtk||0)-dt);u.mgAtk2=Math.max(0,(u.mgAtk2||0)-dt);
+  const d=Math.hypot(T.x-u.x,T.y-u.y),m=u.dmgMul||1,mv=(sp)=>{if(typeof vkMove==='function')vkMove(u,T.x,T.y,sp,dt,g);else moveTo(u,T.x,T.y,sp,dt);};
+  u.face=T.x>=u.x?1:-1;
+  if(u.vk==='thr'){if(d>300)mv(100);else if(u.mgAtk<=0){u.mgAtk=R(1.5,2.1);MG_AX.push({x:u.x,y:u.y,tx:T.x,ty:T.y,t:0,T:Math.max(.15,d/380),tgt:T,dmg:4*m,src:u});E201f.vkHits++;}return true;}
+  const reach=40+(NRS[T.species].sz||1)*10;
+  if(d>reach)mv(u.vk==='ber'?150:u.vk==='chief'?(u.bear?120:95):105);
+  else if(u.mgAtk<=0){const k=u.vk==='ber'?[.7,4]:u.vk==='chief'?[1.4,6]:[1.25,4];u.mgAtk=k[0];u.swing=1;nrHit(T,k[1]*m,u);E201f.vkHits++;
+    if(u.vk==='chief'&&u.bear&&u.mgAtk2<=0){u.mgAtk2=1.2;nrHit(T,4*m,u);}
+    if(Math.hypot(u.x-D.x,u.y-D.y)<900&&rnd()<.3)float(u.x,u.y-34,u.vk==='ber'?'BERSERK!':u.vk==='chief'?'For Midgard!':'Axe chop!','#ffe0a0');}
+  if(u.mgAtk<.9)u.swing=0;
+  return true;}
+{const _vu=vkUnit;vkUnit=function(u,dt){if(u&&u.vk&&!u.dead&&!(u.vkh&&u.inside&&!(u.mgOut>G.t))){try{if(mgVkFight(u,dt))return;}catch(e){if(!E201f.err)E201f.err=String(e&&e.stack||e);}}
+  return _vu.apply(this,arguments);};}
+function mgUpdAx(dt){for(const p of MG_AX){p.t+=dt;if(p.t<p.T)continue;p.done=1;const g=p.tgt;if(g&&!g.dead&&Math.hypot(g.x-p.tx,g.y-p.ty)<60)nrHit(g,p.dmg,p.src);}if(MG_AX.length)MG_AX=MG_AX.filter(p=>!p.done);}
+function mgDrawAx(){for(const p of MG_AX){const q=p.t/p.T,x=p.x+(p.tx-p.x)*q,y=p.y+(p.ty-p.y)*q-16-Math.sin(q*Math.PI)*30;ctx.save();ctx.translate(x,y);ctx.rotate(G.t*18);line(-6,0,6,0,'#6a4a2a',2);poly([4,-4,9,0,4,4],'#c8d0d8');ctx.restore();}}
+
+// ---- settlements: the households pour out when beasts raid, and refill slowly when it is quiet ----
+function mgNearSettle(g,r){for(const v of NRU)if(!v.dead&&mgIs(v)&&Math.hypot(v.x-g.cx,v.y-g.cy)<r)return v;return null;}
+{const _sg=vkSettleGroup;vkSettleGroup=function(g,dt){const beast=mgNearSettle(g,700),L=(g.units||[]).filter(u=>!u.dead);
+  if(beast){if(!g.mgRaid){g.mgRaid=1;E201f.raids++;if(Math.hypot(g.cx-D.x,g.cy-D.y)<1600)float(g.cx,g.cy-80,`${g.name||'The village'}: to arms! Beasts at the gates!`,'#ffd0a0');}
+    for(const u of L){u.mgOut=G.t+1.5;if(u.inside){u.inside=false;u.y+=14;}}}else g.mgRaid=0;
+  const keep=L.filter(u=>u.mgFight&&G.t-u.mgFight<.6).map(u=>[u,u.x,u.y]);
+  const r=_sg.apply(this,arguments);
+  for(const[u,x,y]of keep){u.x=x;u.y=y;u.inside=false;}
+  // refill: one missing Viking every 40 s per settlement, only when no beast or dragon is near
+  g.mgFillT=(g.mgFillT||0)+dt;if(g.mgFillT>40&&!beast&&!(D&&Math.hypot(D.x-g.cx,D.y-g.cy)<VKH_ALERT)){g.mgFillT=0;
+    for(const s of structures){if(s.kind!=='vkhome'||s.vkg!==g.id||s.state!=='ok'||s.fire)continue;const crew=s.vkCrew||[];const live=(g.units||[]).filter(u=>!u.dead&&u.homeS===s);
+      if(live.length>=crew.length)continue;const have={};for(const u of live)have[u.vk]=(have[u.vk]||0)+1;let miss=null;for(const k of crew){if((have[k]||0)>0)have[k]--;else{miss=k;break;}}
+      if(!miss)continue;const u=vkMk(g,miss,s.x,s.y+8);u.vkh=1;u.homeS=s;u.vkHome=s;u.inside=true;E201f.refill++;break;}}
+  return r;};}
+
+// ---- spawning: lazily around the dragon while it is in Midgard (like the realms' wild things) ----
+const MG_TAB=[['mwolf',5],['mbear',3],['mboar',3],['elk',2],['reindeer',3],['draugr',3],['mtroll',2],['fwolf',2],['jotun',1]];
+let MG_POPT=0;
+function mgPop(dt){MG_POPT-=dt;if(MG_POPT>0)return;MG_POPT=1;
+  let n=0;for(const u of NRU){if(u.dead||u.role!=='mg')continue;if(Math.hypot(u.x-D.x,u.y-D.y)>3600)nrGone(u);else n++;}
+  if(!(typeof jmBeaten==='function'&&jmBeaten())||!(typeof vkLandIn==='function'&&vkLandIn(D.x,D.y)))return;
+  for(let k=0;k<3&&n<16;k++){const a=R(0,TAU),r=R(900,1700),x=D.x+Math.cos(a)*r,y=D.y+Math.sin(a)*r*.75;if(!mgLand(x,y))continue;
+    const sp=nrPick(MG_TAB),cnt=sp==='mwolf'||sp==='fwolf'?3:sp==='reindeer'||sp==='draugr'?2:1;
+    // about half of them head for the nearest settlement (a raid); the rest wander the wilds
+    let home={x:x-450,y:y-350,w:900,h:700};
+    if(rnd()<.5&&typeof VKG!=='undefined'){let b=null,bd=1e9;for(const g of VKG){if(!g.vks)continue;const q=Math.hypot(g.cx-x,g.cy-y);if(q<bd){bd=q;b=g;}}if(b&&bd<2600)home={x:b.cx-260,y:b.cy-200,w:520,h:400};}
+    for(let i=0;i<cnt;i++){const px=x+R(-40,40)*(cnt>1),py=y+R(-30,30)*(cnt>1);if(!mgLand(px,py))continue;nrSpawn(sp,px,py,{role:'mg',home});n++;E201f.spawned++;}}}
+{const _up=update;update=function(dt){const r=_up.apply(this,arguments);if(G&&scene==='play'&&!paused){try{mgPop(dt);mgUpdAx(dt);}catch(e){if(!E201f.err)E201f.err=String(e&&e.stack||e);}}return r;};}
+{const _fx=nrDrawFx;nrDrawFx=function(){const r=_fx.apply(this,arguments);try{mgDrawAx();}catch(e){}return r;};}
+{const _nr=nrReset;nrReset=function(){MG_AX=[];return _nr.apply(this,arguments);};}
 function drawWorld(){
   const z=cam.z;ctx.setTransform(DPR*z,0,0,DPR*z,DPR*(VW/2-cam.x*z),DPR*(VH/2-cam.y*z));
   if(G.shake>0){ctx.translate(R(-G.shake,G.shake),R(-G.shake,G.shake));}

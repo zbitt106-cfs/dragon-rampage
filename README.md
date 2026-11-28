@@ -1608,3 +1608,16 @@ Jörmungandr now lies **clearly above the water**, in a great east–west coil t
 - The existing Viking island — **Iceland** — now sits in the **south-west**, still **north of the blockade**. Mercenary Viking ships still spawn and leave from it (including the 163b/c chase). Midgard and its settlements remain south of the serpent, locked until you beat him.
 
 Screenshots: Before (V1): q201m_before_serpent_{desktop,iphone} (head on a Midgard-only ring), q201m_before_mouth_{desktop,iphone} (old ship mouth in the south-east, no island), q201_map_{desktop,iphone} and q201_midgard_open_{desktop,iphone} (V1 map and empty Midgard, no settlements). After: q201m_serpent_{desktop,iphone}, q201m_head_{desktop,iphone}, q201m_iceland_{desktop,iphone}, q201m_map_{desktop,iphone}.
+
+
+## Batch 201f/g (V3): Midgard's wild things fight the Vikings
+
+Midgard is now home to its own wildlife and Norse mythical creatures, and they are **enemies of the Vikings** (like the dark and light realms in the north), not their allies.
+
+- **Native animals:** bears, wolf packs, wild boars, elk and reindeer.
+- **Mythical creatures:** mountain trolls (they regenerate), frost giants (big, tough and resistant to fire), draugr (ghostly old barrow-guards with rusty swords) and fire wolves (packs that shrug off most dragon fire).
+- They appear around the dragon once Jörmungandr is beaten and the Viking lands are open, and they stay on Midgard's land. About half of them head for the nearest settlement and raid it.
+- When beasts raid, the Viking homes empty out: warriors and berserkers charge, thralls throw axes, and the chief and his war bear lead. When it's quiet again, they go back inside, and a settlement slowly refills a lost household member (one every 40 seconds).
+- Both sides still go for the dragon when it comes close and low. You can eat them all (the giants and trolls only once they are worn down). Defeats are dizzy stars and a friendly puff, with no gore. A new "Midgard · Wild things" section is in the tally.
+
+Screenshots: q201f_raid_{desktop,iphone} (beasts raiding Midgardhjem while the Vikings fight back), q201f_beasts_{desktop,iphone} (all nine creatures).
