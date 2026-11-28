@@ -1680,3 +1680,11 @@ Controllers: with one controller plugged in, it plays as P2. With two, the first
 ## Batch 204b: gold goes straight to the hoard for both players
 
 In a two-player game both dragons' gold is now swept into the lair hoard every frame (before, only P1's was, so P2's pickups showed up as a carried number until P2 reached the lair). A dragon that falls banks anything it holds first, so a fall never spills or loses gold. Single player is unchanged.
+
+## Batch 204c: either dragon can deliver an egg in two-player games
+
+In a two-player game the hatch check only looked at the primary dragon (P1 if they were still up). A white or dark egg P2 carried to the lair never hatched. A temporary game-over while one dragon was falling also sent every carried egg back to its citadel.
+
+- Either dragon can now carry and hatch the white (light) or the dark egg at the lair, the same way a one-player game does.
+- If a dragon falls while carrying an egg, the egg goes back to its citadel (it does not auto-hatch when that dragon respawns at the lair).
+- Single player is unchanged.

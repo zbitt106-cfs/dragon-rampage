@@ -6873,3 +6873,22 @@ const E204b={v:1,err:null,swept:0};
 function tpSweep(){for(let i=0;i<2;i++){const d=TP.dr[i];if(!d||!(d.gold>0))continue;const Dc=D;D=d;try{E204b.swept+=gaDeposit()||0;}catch(e){E204b.err=String(e&&e.stack||e);}finally{D=Dc;}}}
 {const _u=update;update=function(dt){const r=_u.apply(this,arguments);if(TP.on&&scene==='play'&&G&&TP.dr[0]&&TP.dr[1])tpSweep();return r;};}
 {const _f=tpFall;tpFall=function(i){try{if(TP.on&&G&&TP.dr[0]&&TP.dr[1])tpSweep();}catch(e){E204b.err=String(e&&e.stack||e);}return _f.apply(this,arguments);};}
+
+// ================= 204c: either dragon can deliver a light or dark egg to the lair =================
+// nrTick only looked at the global D, which in 2P is the primary (P1 if alive) during the world update. A P2-carried egg
+// at the lair never hatched. A temporary G.over (one dragon falling while the other is still up) also sent every carried
+// egg back to its citadel before tpAfter turned the death into a respawn. 1P is unchanged.
+const E204c={v:1,err:null,hatched:0};
+function tpEggTryHatch(){if(!TP.on||!TP.dr[1]||!G||G.won)return;
+  if(G.over&&!tpAlive(0)&&!tpAlive(1))return;
+  for(let i=0;i<2;i++){const d=TP.dr[i];if(!d||TP.down[i]>0||!d.nrEgg)continue;
+    if(Math.hypot(d.x-LAIR.x,d.y-LAIR.y)<130){const D0=D;D=d;try{eggHatch(d.nrEgg);E204c.hatched++;}catch(e){E204c.err=String(e&&e.stack||e);}finally{D=D0;}}}}
+{const _t=nrTick;nrTick=function(dt){if(!TP.on||!TP.dr[1])return _t.apply(this,arguments);
+  const over=G&&G.over,keep=tpAlive(0)||tpAlive(1);
+  if(over&&keep){G.over=false;G.nrDeadSeen=0;}
+  const r=_t.apply(this,arguments);
+  try{tpEggTryHatch();}catch(e){E204c.err=String(e&&e.stack||e);}
+  if(over&&keep)G.over=over;return r;};}
+{const _er=eggReturn;eggReturn=function(k,why){const r=_er.apply(this,arguments);
+  if(TP.on)for(let i=0;i<2;i++){const d=TP.dr[i];if(d&&d.nrEgg===k)d.nrEgg=null;}return r;};}
+{const _f=tpFall;tpFall=function(i){try{const d=TP.dr[i];if(d&&d.nrEgg)eggReturn(d.nrEgg);}catch(e){E204c.err=String(e&&e.stack||e);}return _f.apply(this,arguments);};}
