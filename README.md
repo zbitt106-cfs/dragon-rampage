@@ -1702,3 +1702,12 @@ In a two-player game several systems still ran only against the primary dragon (
 - Castles are always defended, even after their egg is gone, in one-player and two-player games. The garrison respawns on the same cadence as before, and garrison, champions, turrets and projectiles go after the nearest live dragon, so either player is opposed.
 - The griffin health bar shows only while fighting the griffin near either dragon, and hides when out of range or when the griffin is dead. Engagement state is cleared on a new game, a new level and a save load. In two-player the bar is drawn in that dragon's view (offset so it does not cover the player tag).
 - Single-player play is otherwise unchanged (the always-on castle garrison and the tighter griffin bar apply there too, as intended).
+
+## Batch 206: Iceland is gone; Viking mercenaries sail from Midgard
+
+The 201n/o Iceland isle in the south-west sea (at -8200, 5550), and everything on it, is removed. Viking mercenary ships no longer appear already north of Jörmungandr from that corner. They now leave from Midgard's north-coast harbor and sail north.
+
+- Hired warships and their crews can pass through the northern barrier (Jörmungandr's wall) while he still lives, so King William's mercenaries can reach the kingdom from Midgard.
+- Non-hired Vikings and Midgard beasts stay blocked by that wall, as before. The dragon still cannot cross until the serpent is beaten.
+- Mercenary hires, berth selection (vkRoleNext), King William's ship-hire payments and Jarl James's longhouse hoard work as they did. The hire banner now says the warship sails from Midgard.
+- Single-player and two-player games both get the same rules.

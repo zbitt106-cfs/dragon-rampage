@@ -7103,3 +7103,62 @@ function grBarOn208(){if(scene!=='play'||!G||!GR.on||grDown()||!GR.maxHp||GR.koT
   try{if(grBarOn208()){const S=hudSlot('griffin',Math.min(384,VW*.55+4),16),w=S.w-4,x=S.x+2,y=S.y+2+(TP.on&&TP.inView?34:0),lab=`🦅 Griffin · ${Math.ceil(GR.hp)}/${GR.maxHp}`;
       rect(x-2,y-2,w+4,16,'rgba(0,0,0,.6)');rect(x,y,w*Math.max(0,GR.hp)/GR.maxHp,12,'#e0b050');txt(lab,S.cx,y+10,hudFit(lab,S.w-6,11),'#fff','center');G.grBar=G.fc;E204de.grBar++;}
     else E204de.grHide++;}catch(e){tdErr(e);}};}
+
+// ======================= queue 206: Iceland is gone; Viking mercenaries sail from Midgard =======================
+// Remove the 201n/o Iceland isle at (-8200,5550) and everything on it. Hired Viking ships spawn on Midgard's
+// north-coast harbor and sail north; they (and their crews) must pass Jörmungandr's northern wall while he
+// still lives. Non-hired Vikings and Midgard beasts stay blocked as before. Mercenary hires, vkRoleNext,
+// King William's payments and Jarl James's hoard are unchanged. 1P and 2P.
+// Marker for live-verify: E206.
+const E206={v:1,spawn:0,hire:0,err:null};
+function e206err(e){if(!E206.err)E206.err=String(e&&e.stack||e);}
+function vkMgHarbor(){return{x:0,y:8800};}
+function vk206Mouth(){const h=vkMgHarbor(),wall=typeof jmWallNorth==='function'?jmWallNorth():6940;
+  if(typeof VK!=='undefined'&&VK){if(VK.mouth){VK.mouth.x=h.x;VK.mouth.y=h.y;}if(VK.corner){VK.corner.x=h.x;VK.corner.y=wall-200;}}}
+function vkIsHired(o){if(!o)return false;
+  if(typeof D!=='undefined'&&o===D)return false;
+  if(typeof TP!=='undefined'&&TP.dr&&(o===TP.dr[0]||o===TP.dr[1]))return false;
+  if(o.hire)return true;
+  let g=null;if(o.role&&(o.ship||o.aboard||o.units))g=o;else if(o.vkg&&typeof vkG==='function')g=vkG(o.vkg);
+  if(!g||g.vks||g.role==='home')return false;return !!g.hire;}
+
+// ---- Iceland is gone: no land, no paint, no region, no decor ----
+iceLandIn=function(x,y){return false;};
+iceShoreD=function(x,y){return 1e6;};
+icePaintTerr=function(){};
+try{if(typeof REGION_NAMES==='object')delete REGION_NAMES.iceland;
+  if(typeof REGION_SUB==='object')delete REGION_SUB.iceland;
+  if(typeof REGION_LABEL==='object')delete REGION_LABEL.iceland;}catch(e){e206err(e);}
+vk206Mouth();
+
+// ---- hired fleets spawn at the Midgard harbor and are marked hire=1 ----
+{const _vk=vkSpawnFleet;vkSpawnFleet=function(role,slot,o){o=o||{};vk206Mouth();
+  const h=vkMgHarbor(),wall=typeof jmWallNorth==='function'?jmWallNorth():6940;
+  if(!o.at||o.at.y<wall)o.at={x:h.x,y:h.y};
+  const g=_vk.call(this,role,slot,o);
+  try{if(g){g.hire=1;E206.spawn++;
+    const s=g.ship,post=s&&s.path&&s.path.length?s.path[s.path.length-1]:(typeof vkBerth==='function'?vkBerth(g.role,g.slot):null);
+    if(s){s.x=h.x;s.y=h.y;if(post)s.path=[{x:h.x,y:wall-120},{x:post.x,y:post.y}];}}
+  }catch(e){e206err(e);}
+  return g;};}
+
+// the 201 path clamp yanked every waypoint south of VK_OLDY back north of the wall; hired ships must be able to leave Midgard
+{const _vg=vkGroupStep;vkGroupStep=function(g,dt){const s=g&&g.ship,snap=s&&s.path?s.path.map(p=>p&&{x:p.x,y:p.y}):null;
+  const r=_vg.apply(this,arguments);
+  try{if(vkIsHired(g)&&s){const wall=typeof jmWallNorth==='function'?jmWallNorth():6940;
+    if(s.path&&snap)for(let i=0;i<s.path.length;i++){const p=s.path[i];if(!p)continue;
+      if(i<snap.length&&snap[i]&&p.y===VK_OLDY+150&&snap[i].y>VK_OLDY+200)p.y=snap[i].y;}
+    if(s.y>wall-20){const dest=(s.path&&s.path.length&&s.path[s.path.length-1])||s.goal;
+      if(dest&&dest.y<wall)s.path=[{x:s.x,y:wall-120},{x:dest.x,y:dest.y}];}}
+  }catch(e){e206err(e);}
+  return r;};}
+
+// hired ships + crews pass Jörmungandr's wall; everyone else is unchanged (Midgard natives stay on the land exemption)
+{const _bi=vkBarIn;vkBarIn=function(x,y,o){if(o&&vkIsHired(o))return false;return _bi.apply(this,arguments);};}
+
+// hire payments / vkRoleNext / Jarl James hoard stay on the existing wrappers; just count and say "from Midgard"
+{const _h=vkHireStep;vkHireStep=function(){const n0=(G&&G.vkHired)||0,r=_h.apply(this,arguments);
+  try{const d=((G&&G.vkHired)||0)-n0;if(d>0)E206.hire+=d;
+    if(G&&G.banner&&G.banner.sub)G.banner.sub=String(G.banner.sub).replace('sails up from the south','sails from Midgard');}
+  catch(e){e206err(e);}
+  return r;};}
