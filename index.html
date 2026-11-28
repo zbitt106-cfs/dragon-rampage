@@ -14292,6 +14292,43 @@ function tpTitleKeys(){if(scene!=='title'||(typeof PM!=='undefined'&&PM.on)||!tp
 {const _k=t202Keys;t202Keys=function(){try{tpTitleKeys();}catch(e){tpErr(e);}return _k.apply(this,arguments);};}
 {const _tt=titleTap;titleTap=function(x,y){try{const g=TOUCH.tg;if(tpAvail()&&g&&scene==='title'){const lx=(x-g.ox)/g.k,ly=y/g.k,ry=tpRowY();
     if(lx>g.cx-230&&lx<g.cx+230&&ly>=ry-3&&ly<ry+LD200.h+3){titleSel=6;tpStart();return true;}}}catch(e){tpErr(e);}return _tt.apply(this,arguments);};}
+
+// ================= 204a: two-player games save =================
+// A save made while two players are playing also holds P2's dragon (TP2). On Continue / Load of such a save the split screen comes back with both
+// dragons at the lair. 1P saves are written exactly as before (no TP2, no extra meta). On touch devices a 2P save loads as an ordinary 1P game.
+const E204a={v:1,err:null,saves:0,loads:0,asTouch:0};
+let TPLD=null;
+function tpSave2(o){try{const p=TP.dr[1];o.TP2={D:svPrim(p,['vx','vy','quip','quipT']),dn:[TP.down[0]>0?1:0,TP.down[1]>0?1:0]};
+  if(TP.down[0]>0&&o.D)o.D.hp=o.D.maxHp;if(TP.down[1]>0)o.TP2.D.hp=o.TP2.D.maxHp;E204a.saves++;}catch(e){E204a.err=String(e&&e.stack||e);}return o;}
+{const _ss=svSnapshot;svSnapshot=function(){
+  if(!(TP.on&&TP.dr[0]&&TP.dr[1]))return _ss.apply(this,arguments);
+  const Dc=D;let o;
+  try{D=TP.dr[1];try{if(D.gold>0)gaDeposit();}catch(e){}D=TP.dr[0];o=_ss.apply(this,arguments);}finally{D=Dc;}
+  return o?tpSave2(o):o;};}
+{const _sm=svMeta;svMeta=function(d){const m=_sm.apply(this,arguments);if(d&&d.TP2)m.tp=1;return m;};}
+{const _sd=svDesc;svDesc=function(i){const s=_sd.apply(this,arguments);return i&&i.tp&&!i.old?'👥 2P  ·  '+s:s;};}
+{const _c=t202ContLab;t202ContLab=function(){const s=_c.apply(this,arguments);let n=null;try{n=ld200Newest();}catch(e){}
+  return n&&n.info&&n.info.tp?s.replace(' · castle',' · 👥 2P · castle'):s;};}
+{const _sa=svApply;svApply=function(d){const L=d&&d.TP2;TPLD=(L&&typeof L==='object'&&L.D&&typeof L.D==='object')?L:null;return _sa.apply(this,arguments);};}
+function tpLoad(L){
+  TP.on=true;tpMakeP2();const p=TP.dr[1];
+  for(const k in L.D){const v=L.D[k],t=typeof v;if((t==='number'&&isFinite(v))||t==='boolean'||t==='string'||v===null)p[k]=v;}
+  p.tp2=1;p.vx=0;p.vy=0;p.princess=false;p.nrEgg=null;
+  for(const k of SV_POSE)if(k in D&&k!=='x'&&k!=='y')p[k]=D[k];
+  if(!(p.maxHp>0))p.maxHp=D.maxHp;if(!(p.hp>0))p.hp=p.maxHp;p.hp=Math.min(p.hp,p.maxHp);if(!(D.hp>0))D.hp=D.maxHp;
+  p.stBonus=Math.max(0,p.stBonus|0);p.maxSt=ST_BASE+p.stBonus;p.st=Math.min(p.st==null?p.maxSt:p.st,p.maxSt);
+  if(p.maxFire!==undefined&&p.fire!==undefined)p.fire=Math.min(p.fire,p.maxFire);
+  D.x=LAIR.x-70;D.y=LAIR.y+150;p.x=LAIR.x+70;p.y=LAIR.y+150;p.gold=0;
+  TP.down=[0,0];TP.pe=[{},{}];TP.cams[0]={x:D.x,y:D.y,z:1};TP.cams[1]={x:p.x,y:p.y,z:1};cam.x=D.x;cam.y=D.y;
+  if(G.banner)G.banner.sub=(G.banner.sub||'')+'  ·  👥 2 players';E204a.loads++;}
+{const _sl=svLoad;svLoad=function(){TPLD=null;const r=_sl.apply(this,arguments);const L=TPLD;TPLD=null;
+  if(r===true&&L){if(tpAvail()){try{tpLoad(L);}catch(e){E204a.err=String(e&&e.stack||e);tpStop();}}else E204a.asTouch++;}
+  return r;};}
+// the title's Continue row says "👥 2P" when the newest save is a two-player game (desktop only: touch devices play it as 1P)
+{const _dt=drawTitle;drawTitle=function(){let n=null;try{if(tpAvail()){n=ld200Newest();if(!(n&&n.info&&n.info.tp&&!n.info.old))n=null;}}catch(e){n=null;}
+  if(!n)return _dt.apply(this,arguments);
+  const _t=txt;txt=function(s){if(typeof s==='string'&&s.startsWith('⟲  Continue  (')&&s.indexOf('2P')<0)arguments[0]=s.replace(' · castle',' · 👥 2P · castle');return _t.apply(this,arguments);};
+  try{return _dt.apply(this,arguments);}finally{txt=_t;}};}
 function drawWorld(){
   const z=cam.z;ctx.setTransform(DPR*z,0,0,DPR*z,DPR*(VW/2-cam.x*z),DPR*(VH/2-cam.y*z));
   if(G.shake>0){ctx.translate(R(-G.shake,G.shake),R(-G.shake,G.shake));}

@@ -1669,3 +1669,10 @@ Controls:
 | Stomp / dive / scratch | Q (or Shift) | , |
 
 Controllers: with one controller plugged in, it plays as P2. With two, the first is P1 and the second is P2. A/RT fire, X eat, B stomp, Y fly, Start pause, Select/LB map. P (pause), M (map), N (mute) and R (menu) are shared.
+
+## Batch 204a: two-player games save
+
+- Autosave and the three slots now store a two-player game: the 2P flag plus P2's dragon (position, health, stamina, fire, hunger, level-ups and the rest of P2's state). A dragon that was down when you saved comes back with full health.
+- **Continue** (the most recent save) and **Load** of a 2P save bring the split screen back with both dragons at the lair, landed, just like P1's Continue rule. The Continue row and the Load screen mark them with **👥 2P**.
+- 1P saves are written and loaded exactly as before, and old saves keep working. Loading a 1P save while playing 2P goes back to one player.
+- On iPhone and other touch devices a 2P save loads as an ordinary one-player game. Damaged 2P data in a save is ignored and loads as 1P.
