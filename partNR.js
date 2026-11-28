@@ -6039,3 +6039,321 @@ function jmDraw(){if(jmBeaten()&&JMB.koT<=0)return;const T=G?G.t:0,ko=JMB.koT>0,
 {const _ok=sqDeepOK;sqDeepOK=function(x,y){return y<=VK_OLDY-450&&_ok.apply(this,arguments);};}
 {const _vg=vkGroupStep;vkGroupStep=function(g,dt){const r=_vg.apply(this,arguments);
   try{const s=g&&g.ship;if(s&&s.path)for(const p of s.path)if(p&&p.y>VK_OLDY+200)p.y=VK_OLDY+150;}catch(e){}return r;};}
+// ======================= queue 201e: Viking settlements in Midgard, wooden homes they build themselves =======================
+// V2 (201e only). After Midgard exists (V1), Vikings in the southern land raise their own wooden homes.
+// No kingdom wood/stone stockpile is used (they gather and build themselves). Each home is a household of the
+// existing Viking soldier types: warriors, berserkers, thralls (axe-throwers) and, at the chieftain's house, a chief
+// with his war bear. They come out to defend the settlement when the dragon approaches, and go back inside when it is
+// quiet. Family-friendly timber halls, cartoony, no gore. Existing mercenary ships and the mouth at x=9150 are unchanged.
+// Marker for live-verify: E201e.
+const E201e={v:1};
+// V1's coil barrier used signed shore distance (negative inland), so the whole island was inside the ring
+// while Jörmungandr lived. The approach waters stay barred; Midgard land itself must not evict its own people.
+{const _bi=vkBarIn;vkBarIn=function(x,y){if(typeof vkLandIn==='function'&&vkLandIn(x,y))return false;return _bi.apply(this,arguments);};}
+const VKH_BUILD=14; // seconds for a crew to raise one home (no stockpile)
+const VKH_ALERT=780; // how close the dragon must be before the village pours out
+const VKH_SITE=[
+  {name:'Midgardhjem',x:0,y:13100,n:7},
+  {name:'Dalby',x:2800,y:13300,n:5},
+  {name:'Skogvik',x:-7000,y:12800,n:5},
+  {name:'Ravnfjord',x:0,y:10000,n:5},
+  {name:'Frostby',x:0,y:15500,n:3}
+];
+if(typeof KDEF==='object'){KDEF.vkhome={name:'Viking wooden home',hp:120,cost:[0,0],gold:[1,3],pts:90,alarm:5,sz:36};}
+if(typeof COST==='object')COST.vkhome=[0,0];
+if(typeof STRUCT_NAME==='object')STRUCT_NAME.vkhome='Viking wooden home';
+
+{const _as=addStruct;addStruct=function(kind,x,y,v){const s=_as.apply(this,arguments);if(kind==='vkhome'){s.hp=s.maxHp=(KDEF.vkhome&&KDEF.vkhome.hp)||120;s.mat='wood';s.vkh=1;}return s;};}
+
+function vkHSiteOK(x,y){if(typeof vkLandIn!=='function'||!vkLandIn(x,y))return false;
+  if(typeof vkShoreD==='function'&&-vkShoreD(x,y)<90)return false;
+  if(typeof inWater==='function'&&inWater(x,y))return false;
+  const k=typeof vkRegion==='function'?vkRegion(x,y):null;if(!k||k==='jmcoil')return false;
+  if(typeof soldierWet==='function'&&soldierWet(x,y))return false;
+  return true;}
+function vkHClear(x,y,r){try{if(typeof jtClear==='function')jtClear(x,y,r||90);}catch(e){}
+  try{if(typeof DECOR!=='undefined'&&DECOR){for(let i=DECOR.length-1;i>=0;i--){const o=DECOR[i];if(o&&Math.hypot((o.x||0)-x,(o.y||0)-y)<(r||90))DECOR.splice(i,1);}}}catch(e){}
+  try{if(typeof trees!=='undefined'&&trees){for(let i=trees.length-1;i>=0;i--){const t=trees[i];if(t&&Math.hypot(t.x-x,t.y-y)<(r||80))trees.splice(i,1);}}}catch(e){}}
+
+function vkHCrew(i,chief){if(chief)return['chief','war','war','thr'];
+  const packs=[['war','war','thr'],['war','ber','thr'],['war','thr','thr'],['war','war','ber'],['war','war','thr']];
+  return packs[i%packs.length];}
+
+function vkHPlant(){if(typeof structures==='undefined'||typeof vkLandIn!=='function')return;
+  // drop any leftovers from a previous run on this page
+  if(typeof units!=='undefined'){for(const u of units)if(u&&u.vkh){u.dead=true;u.gone=true;}}
+  for(let i=structures.length-1;i>=0;i--)if(structures[i]&&structures[i].kind==='vkhome')structures.splice(i,1);
+  if(typeof VKG!=='undefined'){for(let i=VKG.length-1;i>=0;i--)if(VKG[i]&&VKG[i].vks)VKG.splice(i,1);}
+  let seed=201050;const rr=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};const Rr=(a,b)=>a+(b-a)*rr();
+  VKH_SITE.forEach((S,si)=>{
+    let cx=S.x,cy=S.y,ok=false;
+    for(let t=0;t<40;t++){const x=S.x+Rr(-180,180),y=S.y+Rr(-140,140);if(vkHSiteOK(x,y)){cx=x;cy=y;ok=true;break;}}
+    if(!ok&&!vkHSiteOK(cx,cy))return;
+    const g={id:VKID++,role:'home',slot:si,mode:'home',ship:null,aboard:[],units:[],A:{x:cx,y:cy},dir:0,t:0,logs:0,site:null,buildT:0,vks:1,vki:si,name:S.name,cx,cy};
+    VKG.push(g);
+    const spots=[];
+    for(let k=0;k<S.n;k++){
+      let hx=cx,hy=cy,got=false;
+      for(let t=0;t<50;t++){
+        const a=Rr(0,Math.PI*2),r=k?Rr(70,220):Rr(0,40);
+        const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r*.85;
+        if(!vkHSiteOK(x,y))continue;
+        if(spots.some(p=>Math.hypot(p.x-x,p.y-y)<95))continue;
+        hx=x;hy=y;got=true;break;}
+      if(!got){hx=cx+Math.cos(k*1.7)*130;hy=cy+Math.sin(k*1.7)*110;if(!vkHSiteOK(hx,hy))continue;}
+      spots.push({x:hx,y:hy});
+      vkHClear(hx,hy,90);
+      const s=addStruct('vkhome',hx,hy,-1);s.vks=si;s.vkg=g.id;s.vkName=S.name;s.hasGold=true;
+      // first home of each settlement is already standing so Midgard always has houses to find; the rest they raise themselves
+      if(k===0){s.state='ok';s.build=1;}else{s.state='building';s.build=0;s.vkQueued=k>2;}
+      const crew=vkHCrew(k,k===0);
+      s.vkCrew=crew.slice();
+      if(s.state==='ok'||!s.vkQueued)vkHFill(s,g,s.state!=='ok');
+    }
+  });}
+
+function vkHFill(s,g,asBuilders){if(!s||!g||typeof vkMk!=='function')return;
+  const crew=s.vkCrew||['war','thr'];
+  for(const r of crew){
+    const u=vkMk(g,r,s.x+R(-16,16),s.y+R(6,22));
+    u.vkh=1;u.homeS=s;u.vkHome=s;
+    if(!asBuilders){u.inside=true;u.x=s.x;u.y=s.y+8;}
+  }}
+
+function vkHFinish(s,g){s.state='ok';s.build=1;s.fire=0;s.vkQueued=false;
+  const L=(g.units||[]).filter(u=>!u.dead&&u.homeS===s);
+  if(!L.length)vkHFill(s,g,false);
+  else for(const u of L){u.inside=true;u.x=s.x;u.y=s.y+8;u.vkJob=null;}
+  if(d2(s.x,s.y,D.x,D.y)<1600)float(s.x,s.y-50,`The Vikings finish a wooden home in ${s.vkName||'Midgard'}!`,'#e8c090');}
+
+function vkHRebuild(s,g){if(!s||s.state!=='ruin')return;
+  if(G.t-(s.ruinT||0)<16)return;
+  s.state='building';s.build=0;s.fire=0;s.paid=false;s.builder=null;s.hp=s.maxHp||120;
+  const live=(g.units||[]).filter(u=>!u.dead&&u.homeS===s);
+  if(!live.length)vkHFill(s,g,true);
+  else for(const u of live){u.inside=false;}}
+
+function vkSettleGroup(g,dt){g.t=(g.t||0)+dt;
+  const houses=structures.filter(s=>s.kind==='vkhome'&&s.vkg===g.id);
+  // raise the next queued home once a building one is done (still no stockpile)
+  const building=houses.filter(s=>s.state==='building'&&!s.vkQueued);
+  if(building.length<2){const q=houses.find(s=>s.state==='building'&&s.vkQueued);if(q){q.vkQueued=false;if(!(g.units||[]).some(u=>!u.dead&&u.homeS===q))vkHFill(q,g,true);}}
+  for(const s of houses){
+    if(s.state==='ruin'){vkHRebuild(s,g);continue;}
+    if(s.state!=='building'||s.vkQueued)continue;
+    const crew=(g.units||[]).filter(u=>!u.dead&&u.homeS===s);
+    const chief=crew.some(u=>u.vk==='chief');
+    const near=crew.filter(u=>d2(u.x,u.y,s.x,s.y)<70).length;
+    if(crew.length&&near===0){// walk builders to the site
+      for(const u of crew){if(typeof vkMove==='function')vkMove(u,s.x+R(-12,12),s.y+10,90,dt,g);}
+      continue;}
+    s.build=Math.min(1,(s.build||0)+dt/(chief?VKH_BUILD*.7:VKH_BUILD));
+    if(s.build>=1)vkHFinish(s,g);
+  }
+  const L=(g.units||[]).filter(u=>!u.dead);
+  const threat=!G.over&&D&&d2(D.x,D.y,g.cx,g.cy)<VKH_ALERT;
+  // anyone whose house fell or is on fire is already outside
+  for(const u of L){const s=u.homeS;if(s&&(s.state!=='ok'||s.fire))u.inside=false;}
+  if(threat){g.mode='defend';g.eng=true;
+    for(const u of L)u.inside=false;
+    if(L.length&&typeof vkForm==='function')vkForm(g,dt,D,false);
+  }else{g.mode='home';g.eng=false;
+    for(const u of L){
+      const s=u.homeS;
+      if(s&&s.state==='ok'){if(d2(u.x,u.y,s.x,s.y)<28){u.inside=true;u.x=s.x;u.y=s.y+8;u.anim=0;}
+        else if(typeof vkMove==='function'){u.inside=false;vkMove(u,s.x,s.y+10,90,dt,g);}}
+      else if(s&&s.state==='building'&&!s.vkQueued&&typeof vkMove==='function'){u.inside=false;vkMove(u,s.x,s.y+10,90,dt,g);}
+    }}
+}
+
+{const _gs=vkGroupStep;vkGroupStep=function(g,dt){if(g&&g.vks){try{vkSettleGroup(g,dt);}catch(e){if(!E201e.err)E201e.err=String(e&&e.stack||e);}return;}return _gs.apply(this,arguments);};}
+// settlement groups use role "home"; vkRoleNext must ignore them or used[g.role].add throws and mercenary ships cannot spawn
+{const _rn=vkRoleNext;vkRoleNext=function(){const used={gar:new Set(),lake:new Set(),sea:new Set()};
+  for(const g of VKG)if(!g.gone&&used[g.role])used[g.role].add(g.slot);
+  const free=r=>{let i=0;while(used[r].has(i))i++;return i;};
+  if(used.gar.size<VK.garCap)return['gar',free('gar')];if(used.lake.size<VK.lakeCap)return['lake',free('lake')];return['sea',free('sea')];};}
+
+
+{const _vu=vkUnit;vkUnit=function(u,dt){if(u&&u.vkh&&u.inside)return;return _vu.apply(this,arguments);};}
+
+function drawVkHome(s){const x=s.x,y=s.y,b=s.state==='building'?Math.max(.12,s.build||0):1,F=s.fire;
+  if(s.state==='ruin'){ell(x,y,30,14,'#2a1c12');for(let i=0;i<5;i++)line(x-18+i*9,y,x-16+i*9+(i%2?6:-5),y-9-(i%3)*4,'#1a1008',3);return;}
+  const wall=F?'#6a4224':'#8a5a32',wall2=F?'#5a3618':'#7a4a28',roof=F?'#3a2414':'#5a3a22',beam='#3a2416';
+  const H=28*b;rect(x-28,y-H+4,56,H,wall);for(let j=4;j<H;j+=5)line(x-28,y-H+4+j,x+28,y-H+4+j,'rgba(40,20,8,.35)',1);
+  rect(x-28,y+2,56,3,wall2);
+  if(b>=.45){// timber door and a little round shield
+    rect(x-6,y-14*b+2,12,16*b,beam);if(b>=.8){ell(x+16,y-10,6,6,F?'#6a3030':'#8a3a3a');ell(x+16,y-10,2.2,2.2,'#e8d080');}}
+  if(b>=1){poly([x-36,y-22,x,y-52,x+36,y-22],roof);for(let i=-3;i<=3;i++)line(x+i*9,y-22,x+i*4.5,y-48,'rgba(20,10,4,.4)',1);
+    // tiny beast-head on the ridge, cartoony
+    ell(x,y-54,4,3.2,'#c8a070');ell(x-2.2,y-55,1.1,1.1,'#222');ell(x+2.2,y-55,1.1,1.1,'#222');}
+  else{// scaffolding while they raise it
+    line(x-32,y+2,x-32,y-H-8,'#6b4a28',2);line(x+32,y+2,x+32,y-H-8,'#6b4a28',2);
+    line(x-32,y-H*.5,x+32,y-H*.5,'#6b4a28',2);line(x-30,y+2,x-18,y-H-6,'#6b4a28',1.6);line(x+30,y+2,x+18,y-H-6,'#6b4a28',1.6);
+    rect(x-24,y-H-16,48,5,'#222');rect(x-24,y-H-16,48*(s.build||0),5,'#7fd07f');}
+  if(s.hp<s.maxHp){rect(x-24,y+8,48,4,'#400');rect(x-24,y+8,48*s.hp/s.maxHp,4,'#f80');}
+}
+
+{const _dk=drawStructK;drawStructK=function(s){if(s&&s.kind==='vkhome'){drawVkHome(s);return true;}return _dk.apply(this,arguments);};}
+
+{const _dm=drawMap;drawMap=function(mmx,mmy,mmw,big){const r=_dm.apply(this,arguments);
+  if(big&&typeof structures!=='undefined'){const s=mmw/(WX1-WX0),X=x=>mmx+(x-WX0)*s,Y=y=>mmy+(y-WY0)*s;
+    const seenN={};
+    for(const st of structures){if(!st||st.kind!=='vkhome'||!st.vkName)continue;if(st.state==='ruin')continue;
+      if(typeof seen==='function'&&!seen(st.x,st.y))continue;
+      if(seenN[st.vkName])continue;seenN[st.vkName]=1;
+      const g=typeof VKG!=='undefined'?VKG.find(z=>z&&z.vks&&z.vki===st.vks):null;
+      const lx=g?g.cx:st.x,ly=g?g.cy:st.y;
+      txt(st.vkName,X(lx),Y(ly)+14,10,'#ffe8c0','center',false);}
+  }
+  return r;};}
+
+{const _ng=newGame;newGame=function(){const r=_ng.apply(this,arguments);try{vkHPlant();}catch(e){}return r;};}
+{const _sa=svApply;svApply=function(d){const r=_sa.apply(this,arguments);
+  try{if(typeof structures==='undefined'||!structures.some(s=>s&&s.kind==='vkhome'))vkHPlant();}catch(e){}
+  return r;};}
+// ======================= queue 201m/n/o/p: Jörmungandr spans the whole southern ocean; Iceland moves SW =======================
+// V2 follow-up, folded into the same ship as 201e.
+// 201m: Jörmungandr sits ABOVE the water. His coil spans the entire southern ocean edge, east to west, and he bites his own tail
+//       (no longer a ring around Midgard only).
+// 201p: his BODY is a solid barrier, same collision as the magic mountains (no flying over or through) until he is beaten.
+//       Lock, the boss fight, wizard-like scaling, and "stays beaten / land stays open" are unchanged.
+// 201n/o: the existing Viking island (Iceland) moves to the SOUTH-WEST, still north of this blockade, and mercenary ships
+//       still spawn and leave from it (163b/c unchanged).
+// Marker for live-verify: E201m.
+const E201m={v:1,lift:88};
+const JMW={cx:(WX0+WX1)/2,cy:7400,rx:(WX1-WX0)*.48,ry:300,pad:160,body:150};
+const ICE={name:'Iceland',cx:-8200,cy:5550,rx:1250,ry:620};
+function jmWallNorth(){return JMW.cy-JMW.ry-JMW.pad;}
+function jmWallSouth(){return JMW.cy+JMW.ry+JMW.pad;}
+E201m.wallNorth=jmWallNorth;E201m.ice=ICE;E201m.jmw=JMW;
+
+// ---- Iceland (201n/o): a real island in the south-west, north of the serpent wall ----
+function iceLandIn(x,y){const dx=(x-ICE.cx)/ICE.rx,dy=(y-ICE.cy)/ICE.ry,a=Math.atan2(dy,dx);
+  const n=.1*Math.sin(a*5)+.06*Math.sin(a*3+1.2)+.04*Math.sin(x/520);return dx*dx+dy*dy<(1+n)*(1+n);}
+function iceShoreD(x,y){const dx=(x-ICE.cx)/ICE.rx,dy=(y-ICE.cy)/ICE.ry,a=Math.atan2(dy,dx);
+  const n=.1*Math.sin(a*5)+.06*Math.sin(a*3+1.2)+.04*Math.sin(x/520);
+  const r=Math.hypot(dx,dy),R=Math.max(.08,1+n);
+  const ang=Math.atan2(y-ICE.cy,x-ICE.cx),hx=Math.abs(Math.cos(ang)*ICE.rx),hy=Math.abs(Math.sin(ang)*ICE.ry);
+  return (r-R)*Math.max(70,Math.hypot(hx,hy)*.4);}
+{const _is=typeof vkInSea==='function'?vkInSea:inSea;vkInSea=function(x,y){if(iceLandIn(x,y))return false;return _is.apply(this,arguments);};}
+{const _sd=typeof vkSeaD==='function'?vkSeaD:null;
+  if(_sd)vkSeaD=function(x,y,base){if(iceLandIn(x,y))return iceShoreD(x,y);const r=_sd.apply(this,arguments);return r;};}
+
+function iceCol(x,y,n){const d=-iceShoreD(x,y);let c;
+  if(d<70)c=[194,176,124];
+  else if(d<140)c=[140,168,96];
+  else c=[110,150,78];
+  const k=(n-.5)*.14;return[clamp(c[0]+k*40,20,250),clamp(c[1]+k*40,20,250),clamp(c[2]+k*30,20,250)];}
+function icePaintTerr(){if(!TERR)return;const g=TERR.getContext('2d'),W=TERR.width,H=TERR.height;
+  const x0=Math.max(0,((ICE.cx-ICE.rx-80)-WX0)/TS|0),x1=Math.min(W,((ICE.cx+ICE.rx+80)-WX0)/TS|0);
+  const y0=Math.max(0,((ICE.cy-ICE.ry-80)-WY0)/TS|0),y1=Math.min(H,((ICE.cy+ICE.ry+80)-WY0)/TS|0);
+  const tw=x1-x0,th=y1-y0;if(tw<=0||th<=0)return;
+  const im=g.getImageData(x0,y0,tw,th),d=im.data;
+  for(let j=0;j<th;j++)for(let i=0;i<tw;i++){const x=WX0+(x0+i)*TS+TS/2,y=WY0+(y0+j)*TS+TS/2;if(!iceLandIn(x,y))continue;
+    const n=typeof fbm==='function'?fbm(x/240,y/240):.5,c=iceCol(x,y,n),o=(j*tw+i)*4;d[o]=c[0]|0;d[o+1]=c[1]|0;d[o+2]=c[2]|0;d[o+3]=255;}
+  g.putImageData(im,x0,y0);
+  let s=201110;const rr=()=>{s=(s*16807)%2147483647;return s/2147483647;};const Rr=(a,b)=>a+(b-a)*rr();
+  const near=(x,y,m)=>{for(let k=DECOR.length-1,n=0;k>=0&&n<16;k--,n++){const o=DECOR[k];if(o&&Math.hypot((o.x||0)-x,(o.y||0)-y)<m)return true;}return false;};
+  for(let k=0;k<900;k++){const x=Rr(ICE.cx-ICE.rx,ICE.cx+ICE.rx),y=Rr(ICE.cy-ICE.ry,ICE.cy+ICE.ry);
+    if(!iceLandIn(x,y)||-iceShoreD(x,y)<70)continue;if(near(x,y,64))continue;
+    if(rr()<.55)DECOR.push({k:'pine',x,y,s:Rr(.8,1.35)});
+    else if(rr()<.4)DECOR.push({k:'searock',x,y,r:Rr(14,28)});
+    else if(rr()<.25)DECOR.push({k:'cliff',x,y,r:Rr(20,40)});}}
+{const _bt=buildTerrain;buildTerrain=function(){const r=_bt.apply(this,arguments);try{icePaintTerr();}catch(e){if(!E201m.err)E201m.err=String(e&&e.stack||e);}return r;};}
+
+if(typeof REGION_NAMES==='object')REGION_NAMES.iceland='Iceland';
+if(typeof REGION_SUB==='object')REGION_SUB.iceland='A rocky Viking isle in the south-west sea';
+if(typeof REGION_LABEL==='object')REGION_LABEL.iceland=[ICE.cx,ICE.cy];
+{const _rk=typeof regionKey==='function'?regionKey:null;
+  if(_rk)regionKey=function(x,y){if(iceLandIn(x,y))return'iceland';return _rk.apply(this,arguments);};}
+
+// ships spawn and leave from Iceland's east shore, still north of the blockade
+if(VK&&VK.mouth){VK.mouth.x=ICE.cx+ICE.rx+120;VK.mouth.y=ICE.cy+40;}
+if(VK&&VK.corner){VK.corner.x=VK.mouth.x;VK.corner.y=ICE.cy+ICE.ry*.4;}
+{const _vk=vkSpawnFleet;vkSpawnFleet=function(role,slot,o){o=o||{};if(!o.at)o.at={x:VK.mouth.x,y:VK.mouth.y+50};return _vk.call(this,role,slot,o);};}
+// settlement groups use role "home"; vkRoleNext must ignore them or used[g.role].add throws and mercenary ships cannot spawn
+{const _rn=vkRoleNext;vkRoleNext=function(){const used={gar:new Set(),lake:new Set(),sea:new Set()};
+  for(const g of VKG)if(!g.gone&&used[g.role])used[g.role].add(g.slot);
+  const free=r=>{let i=0;while(used[r].has(i))i++;return i;};
+  if(used.gar.size<VK.garCap)return['gar',free('gar')];if(used.lake.size<VK.lakeCap)return['lake',free('lake')];return['sea',free('sea')];};}
+
+
+// ---- 201m/p: east-west coil, above the water, mountain-like body block ----
+{const _h=jmHead;jmHead=function(){return{x:JMW.cx,y:JMW.cy-JMW.ry,z:E201m.lift};};}
+{const _rp=jmRingPt;jmRingPt=function(a){const wob=.03*Math.sin(a*6+(G?G.t:0)*.55);
+  return{x:JMW.cx+Math.cos(a)*JMW.rx*(1+wob),y:JMW.cy+Math.sin(a)*JMW.ry*(1+wob*.4)};};}
+{const _rd=jmRingD;jmRingD=function(x,y){const a=Math.atan2((y-JMW.cy)/JMW.ry,(x-JMW.cx)/JMW.rx),p=jmRingPt(a);
+  return Math.hypot(x-p.x,y-p.y);};}
+
+// The north face of the coil is a hard line (altitude ignored, like nrBarPush / the magic mountains).
+// Midgard inhabitants (and Iceland) are not dragged to the wall; the dragon still cannot stay south of it until he is beaten.
+{const _bi=vkBarIn;vkBarIn=function(x,y,o){if(jmBeaten())return false;
+  if(o!==D&&typeof vkLandIn==='function'&&vkLandIn(x,y))return false;
+  if(o!==D&&typeof iceLandIn==='function'&&iceLandIn(x,y))return false;
+  return y>jmWallNorth()-10;};}
+{const _bp=vkBarPush;vkBarPush=function(o){if(!o||jmBeaten()||!vkBarIn(o.x,o.y,o))return false;
+  o.y=jmWallNorth()-8;if(typeof o.vy==='number'&&o.vy>0)o.vy=0;return true;};}
+
+{const _dr=jmDraw;jmDraw=function(){if(jmBeaten()&&JMB.koT<=0)return;const T=G?G.t:0,ko=JMB.koT>0,H=jmHead(),lift=E201m.lift;
+  const z=Math.max(.05,cam.z||1),halfW=VW/(2*z),halfH=VH/(2*z);
+  const camL=cam.x-halfW-400,camR=cam.x+halfW+400,camT=cam.y-halfH-400,camB=cam.y+halfH+400;
+  ctx.save();
+  // continuous east-west coil ABOVE the water (shadow on the surface), biting its tail at the head
+  const a0=-Math.PI/2,span=Math.PI*2; // closed loop; the head sits on it biting the tail
+  ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.strokeStyle='rgba(0,20,30,.38)';ctx.lineWidth=70;
+  ctx.beginPath();ctx.ellipse(JMW.cx,JMW.cy+22,JMW.rx,JMW.ry,0,0,span);ctx.stroke();
+  ctx.strokeStyle=ko?'#8aa890':'#2e8a58';ctx.lineWidth=80;
+  ctx.beginPath();ctx.ellipse(JMW.cx,JMW.cy-lift,JMW.rx,JMW.ry,0,0,span);ctx.stroke();
+  ctx.strokeStyle=ko?'#a8c0a8':'#5cbc84';ctx.lineWidth=34;
+  ctx.beginPath();ctx.ellipse(JMW.cx,JMW.cy-lift-18,JMW.rx,JMW.ry,0,0,span);ctx.stroke();
+  const n=420;
+  for(let i=0;i<=n;i++){const a=a0+i/n*span,p=jmRingPt(a);
+    if(p.x<camL||p.x>camR||p.y<camT||p.y>camB)continue;
+    const w=34+8*Math.sin(a*10+T*1.3),by=p.y-lift;
+    if(i%2===0)ell(p.x,by-w*.16,w*.7,w*.4,ko?'#a8c0a8':'#6cc890');
+    if(i%6===0)ell(p.x+Math.cos(a+1.2)*w*.25,by+Math.sin(a+1.2)*w*.15,5,4,'#1e5a3a');}
+  const tail=jmRingPt(a0+span);
+  ell(tail.x,tail.y+4,20,10,'rgba(0,20,30,.28)');
+  ell(tail.x,tail.y-lift,18,12,ko?'#8aa890':'#2e8a58');ell(tail.x+6,tail.y-lift-2,8,6,'#c8f0b0');
+  // head, raised well above the water, biting the tail
+  const bob=Math.sin(T*2)*6,hx=H.x,hy=H.y-lift-8+bob;
+  ctx.save();ctx.translate(hx,hy);
+  ell(0,lift+16,80,28,'rgba(0,20,30,.3)');
+  ell(0,0,74,44,ko?'#8aa890':'#3aaa70');ell(26,-10,34,26,ko?'#8aa890':'#4cbc80');
+  ell(56,-6,18,12,ko?'#8aa890':'#3aaa70'); // mouth on the tail
+  ell(-10,-14,10,10,'#fff');ell(-8,-14,4.2,4.2,'#1a2a20');
+  if(!ko){const blink=(T%5)>4.7;if(!blink)ell(-7,-15,2,2,'#fff');}
+  else{for(let i=0;i<3;i++){const an=T*5+i*TAU/3;txt('★',Math.cos(an)*32,Math.sin(an)*18-48,13,'#ffe060','center');}}
+  ctx.strokeStyle='#245c3e';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-24,-22);ctx.quadraticCurveTo(-8,-30,8,-18);ctx.stroke();
+  ell(34,-4,3.4,2.2,'#245c3e');
+  ctx.restore();
+  for(const s of JMB.spout){if(!s.done){const q=1-s.t;ctx.strokeStyle=`rgba(180,230,255,${.45+.4*q})`;ctx.lineWidth=3;ctx.setLineDash([8,6]);ctx.beginPath();ctx.ellipse(s.x,s.y,74,46,0,0,TAU);ctx.stroke();ctx.setLineDash([]);}
+    else if(s.flash>0){const a=s.flash/.35;for(let i=0;i<7;i++){const px=s.x+(i-3)*7,h=80+i*18+(1-a)*40;ctx.fillStyle=`rgba(190,230,255,${.35*a})`;ctx.beginPath();ctx.ellipse(px,s.y-h*.4,10,h*.5,0,0,TAU);ctx.fill();}
+      ell(s.x,s.y-10,40,12,`rgba(230,250,255,${.5*a})`);}}
+  for(const w of JMB.waves){if(w.k==='pulse'){const q=w.t/1.6;ctx.strokeStyle=`rgba(200,240,255,${.7*(1-q)})`;ctx.lineWidth=8*(1-q)+2;ctx.beginPath();ctx.ellipse(H.x,H.y-lift,w.r,w.r*.62,0,0,TAU);ctx.stroke();}
+    if(w.k==='tail'){const q=Math.min(1,w.t/.5),aa=w.a;ctx.strokeStyle=`rgba(80,160,110,${.8*(1-w.t/1.2)})`;ctx.lineWidth=16;ctx.beginPath();
+      ctx.arc(H.x,H.y-lift,260,aa-.5,aa-.5+.9*q);ctx.stroke();}}
+  if(JMB.on&&JMB.koT<=0&&JMB.maxHp){const w=110,y0=hy-110;rect(hx-w/2,y0,w,6,'rgba(0,0,0,.5)');rect(hx-w/2,y0,w*JMB.hp/JMB.maxHp,6,'#6edc8a');}
+  ctx.restore();};}
+
+{const _dm=drawMap;drawMap=function(mmx,mmy,mmw,big){
+  const s=mmw/(WX1-WX0),_el=ctx.ellipse;
+  // hide V1's Midgard-only ring; we draw the east-west coil instead
+  ctx.ellipse=function(x,y,rx,ry){if(Math.abs(rx-(VKL.rx+VKL.pad)*s)<3&&Math.abs(ry-(VKL.ry+VKL.pad)*s)<3)return;return _el.apply(this,arguments);};
+  let r;try{r=_dm.apply(this,arguments);}finally{ctx.ellipse=_el;}
+  try{const X=x=>mmx+(x-WX0)*s,Y=y=>mmy+(y-WY0)*s,H=jmHead();
+    if(!jmBeaten()){ctx.strokeStyle=big?'rgba(80,180,120,.9)':'rgba(80,180,120,.75)';ctx.lineWidth=big?3.2:1.8;
+      ctx.beginPath();ctx.ellipse(X(JMW.cx),Y(JMW.cy),JMW.rx*s,JMW.ry*s,0,0,TAU);ctx.stroke();
+      ell(X(H.x),Y(H.y),big?5:3,big?4:2.5,'#3aaa70');if(big)txt('🐍 Jörmungandr',X(H.x)+8,Y(H.y)+4,10,'#d8ffe0','left');}
+    if(big||(typeof seen==='function'&&seen(ICE.cx,ICE.cy)))txt(ICE.name,X(ICE.cx),Y(ICE.cy)+12,big?11:9,'#ffe8c0','center',false);
+  }catch(e){}
+  return r;};}
+
+// first-sight toast/banner: he no longer "rings Midgard" only
+{const _js=jmStart;jmStart=function(){const had=JMB.said;const _st=showToast;let skipped=0;
+  if(!had)showToast=function(m){if(typeof m==='string'&&/coils around the Viking lands/.test(m)){skipped=1;return;}return _st.apply(this,arguments);};
+  try{const r=_js.apply(this,arguments);
+    if(!had&&JMB.said){G.banner={text:'Jörmungandr bars the way!',sub:'The world-serpent lies above the water, east to west, biting his own tail. Beat him to open the Viking lands.',t:4.5};
+      _st('🐍 Jörmungandr spans the southern ocean: "None shall pass, wyrm!"');}
+    return r;}finally{showToast=_st;};};}

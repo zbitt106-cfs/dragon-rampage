@@ -1586,3 +1586,25 @@ South across the southern ocean there is now a new land about the size of the fa
 Settlements, Norse creatures and Jarl James come in later 201 batches.
 
 Screenshots: q201_jormungandr_lock_{desktop,iphone}, q201_jormungandr_fight_{desktop,iphone}, q201_midgard_open_{desktop,iphone}, q201_map_{desktop,iphone}.
+
+
+## Batch 201e: Viking settlements raise their own wooden homes
+
+Midgard now has Viking settlements (Midgardhjem, Dalby, Skogvik, Ravnfjord and Frostby). The Vikings raise **wooden homes themselves** — no kingdom wood or stone stockpile is used.
+
+- The first hall of each settlement already stands; the rest go up in front of you, with scaffolding and a small crew of Vikings at work.
+- Every home is a household of the existing Viking soldier types: warriors, berserkers, thralls who throw axes, and (in the chieftain's house) a chief with his war bear.
+- When the dragon approaches, the soldiers pour out to defend the village; when it is quiet they go back inside.
+- The land is still opened by beating Jörmungandr (batch 201, with the east–west southern-ocean coil from 201m–p). Mercenary Viking ships still spawn and leave from Iceland in the south-west, and King William's mercenary hires still work.
+
+Screenshots: q201e_settlement_{desktop,iphone}, q201e_homes_build_{desktop,iphone}, q201e_soldiers_{desktop,iphone}, q201e_map_{desktop,iphone}.
+
+
+## Batch 201m–p (folded into V2): Jörmungandr bars the whole southern ocean; Iceland moves south-west
+
+Jörmungandr now lies **clearly above the water**, in a great east–west coil that spans the **entire southern ocean** and bites its own tail — not just a ring around Midgard.
+
+- His **body** is a solid barrier, the same way the magic mountains work: you cannot fly over or through him until he is beaten. The fight, the wizard-like scaling, and the "once beaten he stays beaten" unlock are unchanged.
+- The existing Viking island — **Iceland** — now sits in the **south-west**, still **north of the blockade**. Mercenary Viking ships still spawn and leave from it (including the 163b/c chase). Midgard and its settlements remain south of the serpent, locked until you beat him.
+
+Screenshots: Before (V1): q201m_before_serpent_{desktop,iphone} (head on a Midgard-only ring), q201m_before_mouth_{desktop,iphone} (old ship mouth in the south-east, no island), q201_map_{desktop,iphone} and q201_midgard_open_{desktop,iphone} (V1 map and empty Midgard, no settlements). After: q201m_serpent_{desktop,iphone}, q201m_head_{desktop,iphone}, q201m_iceland_{desktop,iphone}, q201m_map_{desktop,iphone}.
