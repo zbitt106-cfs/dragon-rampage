@@ -14126,6 +14126,172 @@ function drawJarl(u){const x=u.x,y=u.y,f=u.face||1,k=1.45,g=Math.sin((u.anim||0)
 {const _p=vkHPlant;vkHPlant=function(){const r=_p.apply(this,arguments);try{jjPlant();}catch(e){if(!E201h.err)E201h.err=String(e&&e.stack||e);}return r;};}
 {const _sa=svApply;svApply=function(d){const r=_sa.apply(this,arguments);try{jjReset();units=units.filter(u=>!u.isJarl);if(!jjHall())jjPlant();jjInit();}catch(e){}return r;};}
 try{if(typeof structures!=='undefined'&&structures.some(s=>s&&s.kind==='vkhome')&&!jjHall())jjPlant();}catch(e){}
+
+// ======================= queue 204: TWO PLAYERS on one computer (same-screen split screen) =======================
+// A '👥 2 Players' row on the main menu (desktop only: hidden on touch devices, so the iPhone menu is unchanged). Player 2 gets a
+// second dragon and the right half of the screen (side by side), with their own HUD. Both dragons share the world, the hoard and
+// the castle progression.
+// Controls. P1: WASD move · Space fire · F fly/land · E eat/grab · Q (or Shift) stomp/dive/scratch.
+//           P2: Arrow keys move · / (or Enter) fire · ; fly/land · . eat/grab · , stomp/dive/scratch.
+//           Controllers: one controller plays as P2; with two, the first is P1 and the second is P2. Start pauses, Select = map.
+// Enemies, towers' arrows, catapult stones and the bosses go for whichever dragon is nearest. A dragon that falls is out for
+// 8 seconds while the other keeps playing, then comes back at the lair; it is only game over if both are down together.
+// Saves and Continue keep working: a save is written from P1's dragon and loads as a one-player game.
+// One-player games are untouched: every hook here passes straight through unless a 2-player game is running.
+const E204={v:1,err:null,starts:0,falls:0,backs:0,p2hits:0,splits:0,ms:0};
+const TP={on:false,dr:[null,null],down:[0,0],cams:[{x:0,y:0,z:1},{x:0,y:0,z:1}],live:false,inView:false,view:-1,prim:0,
+  pp:[[],[]],pad:[{mx:0,my:0,fire:false},{mx:0,my:0,fire:false}],pe:[{},{}],fogT:0,respawn:8,zoom:.82,lastTs:0,dt:1/60,drawOther:0};
+const TP_P2HELP='P2: Arrows move · / fire · ; fly/land · . eat/grab · , stomp/dive  (or a 2nd controller)';
+function tpErr(e){if(!E204.err)E204.err=String(e&&e.stack||e);}
+function tpAvail(){return !IS_TOUCH&&!(typeof TOUCH!=='undefined'&&TOUCH.on);}
+function tpAlive(i){const d=TP.dr[i];return !!d&&TP.down[i]<=0&&d.hp>0;}
+function tpNear(x,y){let b=null,bd=Infinity;for(let i=0;i<2;i++){if(!tpAlive(i))continue;const d=TP.dr[i],q=(d.x-x)*(d.x-x)+(d.y-y)*(d.y-y);if(q<bd){bd=q;b=d;}}return b;}
+function tpClone(o){const c={};for(const k of Object.keys(o)){const v=o[k];
+  c[k]=v&&typeof v==='object'?(Array.isArray(v)?v.slice():Object.getPrototypeOf(v)===Object.prototype?Object.assign({},v):v):v;}return c;}
+function tpMakeP2(){const d=tpClone(D);d.x=D.x+130;d.y=D.y+40;d.vx=0;d.vy=0;d.tp2=1;TP.dr=[D,d];TP.down=[0,0];TP.pe=[{},{}];
+  TP.cams[0]={x:D.x,y:D.y,z:1};TP.cams[1]={x:d.x,y:d.y,z:1};}
+function tpStart(){if(!tpAvail())return false;TP.on=true;E204.starts++;scene='play';newGame();paused=false;pressed={};
+  G.banner={text:'👥 Two players!',sub:'P1: WASD · Space fire · F fly · E eat · Q stomp   ·   P2: arrows · / fire · ; fly · . eat · , stomp',t:6};return true;}
+function tpStop(){TP.on=false;TP.dr=[null,null];TP.down=[0,0];}
+// ---- respawn / falling ----
+function tpFall(i){const d=TP.dr[i];if(!d||TP.down[i]>0)return;const o=1-i;if(!tpAlive(o))return; // both down: a real game over
+  TP.down[i]=TP.respawn;d.hp=0;d.breath=false;d.vx=0;d.vy=0;E204.falls++;
+  if(d.gold>0){dropCoins(d.x,d.y,Math.min(60,d.gold));d.gold=0;}
+  if(G.over){G.over=false;G.overT=0;G.starved=false;}
+  G.banner={text:`P${i+1}'s dragon is down!`,sub:`P${o+1} keeps going · P${i+1} comes back at the lair in ${TP.respawn} s`,t:3};}
+function tpRespawn(i){const d=TP.dr[i];if(!d)return;TP.down[i]=0;d.x=LAIR.x+(i?70:-70);d.y=LAIR.y+150;d.vx=0;d.vy=0;d.alt=0;d.altT=0;d.mode='ground';
+  d.hp=d.maxHp;d.st=d.maxSt;d.hunger=d.maxHunger;d.starveT=0;d.hungryWarn=false;d.hurt=0;d.breath=false;d.diving=false;d.swim=false;
+  if(d.maxFire!==undefined){d.fire=d.maxFire;d.fireOut=false;}E204.backs++;float(d.x,d.y-90,`P${i+1} is back!`,i?'#7fd0ff':'#ffb060');}
+function tpTick(dt){for(let i=0;i<2;i++)if(TP.down[i]>0){TP.down[i]-=dt;if(TP.down[i]<=0)tpRespawn(i);}}
+function tpAfter(){if(!G.over)return;for(let i=0;i<2;i++){const d=TP.dr[i];if(d&&TP.down[i]<=0&&d.hp<=0)tpFall(i);}}
+// ---- input: split keyboard + up to two controllers ----
+function tpKeys(i,K){if(i===0){const k=Object.assign({},K);k.arrowup=k.arrowdown=k.arrowleft=k.arrowright=false;return k;}
+  return {w:!!K.arrowup,s:!!K.arrowdown,a:!!K.arrowleft,d:!!K.arrowright,' ':!!(K['/']||K.enter)};}
+const TP_P2K=['/','.',',',';','enter'];
+function tpPressed(i,Pr){const E=TP.pe[i]||{};let p;if(i===0){p=Object.assign({},Pr);for(const k of TP_P2K)delete p[k];}
+  else{p={};if(Pr['.'])p.e=true;if(Pr[','])p.q=true;if(Pr[';'])p.f=true;}return Object.assign(p,E);}
+function tpPads(dt){GPAD.toastT=Math.max(0,GPAD.toastT-dt);let pads=[];try{pads=navigator.getGamepads?navigator.getGamepads():[];}catch(e){}
+  const L=[];for(const q of pads||[])if(q&&q.connected!==false)L.push(q);
+  const as=L.length>=2?[L[0],L[1]]:[null,L[0]||null];if(L.length&&!GPAD.connected){GPAD.connected=true;GPAD.id=L[0].id;}
+  for(let i=0;i<2;i++){const p=as[i],S=TP.pad[i],E=TP.pe[i]={};if(!p){S.mx=S.my=0;S.fire=false;TP.pp[i]=[];continue;}
+    const prev=TP.pp[i]||[],B=k=>{const b=p.buttons[k];return !!b&&(b.pressed||b.value>.5);},edge=k=>B(k)&&!prev[k];
+    let ax=p.axes[0]||0,ay=p.axes[1]||0;const m=Math.hypot(ax,ay);if(m<.2){ax=ay=0;}else{const k=Math.min(1,(m-.2)/.75)/m;ax*=k;ay*=k;}
+    const dx=(B(15)?1:0)-(B(14)?1:0),dy=(B(13)?1:0)-(B(12)?1:0);if(dx||dy){const l=Math.hypot(dx,dy);ax=dx/l;ay=dy/l;}
+    S.mx=ax;S.my=ay;S.fire=B(0)||((p.buttons[7]&&p.buttons[7].value)||0)>.3;
+    if(edge(2))E.e=true;if(edge(1))E.q=true;if(edge(3))E.f=true;if(edge(9))pressed['p']=true;if(edge(8)||edge(4))pressed['m']=true;
+    TP.pp[i]=p.buttons.map((b,k)=>B(k));}
+  GPAD.mx=GPAD.my=0;GPAD.fire=false;}
+{const _pp=pollPad;pollPad=function(dt){if(!TP.on||scene!=='play'||G.over||G.won||paused||(typeof PM!=='undefined'&&PM.on))return _pp.apply(this,arguments);
+  try{tpPads(dt);}catch(e){tpErr(e);}};}
+addEventListener('keydown',e=>{if(TP.on&&scene==='play'&&(e.key==='/'||e.key==="'"))e.preventDefault();});
+// ---- the dragons: each one runs the dragon code with its own keys / pad ----
+function tpCoins(){const d=D;if(d.alt>=.55)return;for(let i=coins.length-1;i>=0;i--){const c=coins[i];
+  if(c.t>.4&&d2(c.x,c.y,d.x,d.y)<58){coins.splice(i,1);d.gold++;G.stats.coins=(G.stats.coins||0)+1;G.stats.coinPts=(G.stats.coinPts||0)+3;}}}
+{const _ud=updDragon;updDragon=function(dt){if(!TP.on)return _ud.apply(this,arguments);
+  const K=keys,Pr=pressed,D0=D,live=TP.live,gm={mx:GPAD.mx,my:GPAD.my,fire:GPAD.fire};TP.live=false;
+  try{for(let i=0;i<2;i++){const d=TP.dr[i];if(!d||TP.down[i]>0)continue;
+      D=d;keys=tpKeys(i,K);const pr=tpPressed(i,Pr);pressed=pr;const S=TP.pad[i];GPAD.mx=S.mx;GPAD.my=S.my;GPAD.fire=S.fire;
+      try{_ud.call(this,dt);
+        if(i!==TP.prim&&!G.over&&!G.won){updHunger(dt);if(typeof updFireMeter==='function')updFireMeter(dt);updGoal(dt);tpCoins();
+          TP.fogT-=dt;if(TP.fogT<=0){TP.fogT=.25;revealAt(D.x,D.y,D.alt>.5?1250:850);}}}
+      catch(e){tpErr(e);}
+      if(i===0)for(const k of Object.keys(Pr))if(TP_P2K.indexOf(k)<0&&!pr[k])delete Pr[k];}}
+  finally{D=D0;keys=K;pressed=Pr;GPAD.mx=gm.mx;GPAD.my=gm.my;GPAD.fire=gm.fire;TP.live=live;}};}
+{const _up=update;update=function(dt){if(!TP.on||!TP.dr[1])return _up.apply(this,arguments);
+  const D0=D;TP.prim=(tpAlive(0)||!tpAlive(1))?0:1;D=TP.dr[TP.prim]||D0;TP.live=true;let r;
+  try{tpTick(dt);r=_up.apply(this,arguments);tpAfter();}finally{TP.live=false;D=TP.dr[0]||D;}return r;};}
+// enemies (every unit / ship / siege engine) and the bosses look at the nearest live dragon
+function tpWrapNear(name,anchor){let f;try{f=eval(name);}catch(e){return;}if(typeof f!=='function')return;
+  const w=function(u){if(!TP.on||!TP.live)return f.apply(this,arguments);const a=anchor?anchor():u;
+    if(!a||typeof a.x!=='number'||typeof a.y!=='number')return f.apply(this,arguments);const t=tpNear(a.x,a.y);if(!t||t===D)return f.apply(this,arguments);
+    const D0=D;D=t;try{return f.apply(this,arguments);}finally{D=D0;}};
+  for(const k of Object.keys(f))w[k]=f[k];try{eval(name+'=w');}catch(e){}}
+for(const n of ['updKnight','updArcher','updCrew','updSiege','updVillager','updAnimal','updWild','updHunter','updSeaUnit','updWorm','updCaravan','updCavalry',
+  'updMilitia','princeStep','raidStep','escortStep','soldierSwim','farTick','nrUpd','vkUnit','updShip','updWarship','updVkShip','updVkLong','updCroc','updCougar',
+  'updBull','updRaptor','updVulture','updSquid','updTradeShip','updKbWar','updNW','updOC','updMK','updWD','g192Upd','hpUpd','hrUpd','py175Upd','wkStep','gpGuardStep',
+  'kbdStep','vkJobStep','vkSwimStep','updTax','updFish'])tpWrapNear(n);
+for(const [n,a] of [['grUpd',()=>typeof GR!=='undefined'?GR:null],['hyUpd',()=>typeof MDL!=='undefined'?MDL:null],['wzUpd',()=>typeof WZ!=='undefined'?WZ:null],
+  ['jmUpd',()=>typeof jmHead==='function'?jmHead():null],['nsUpd',()=>typeof NS!=='undefined'?NS:null],['dwUpd',()=>typeof DWV!=='undefined'?DWV:null]])tpWrapNear(n,a);
+// arrows, bolts, thrown axes and catapult stones also hit the other dragon
+function tpProjHits(dt){if(G.over)return;const D0=D;for(let i=0;i<2;i++){const d=TP.dr[i];if(!d||d===D0||!tpAlive(i))continue;D=d;
+  try{for(const p of projs){if(p.life<=0)continue;if(d2(p.x+p.vx*dt,p.y+p.vy*dt,d.x,d.y)<(p.kind==='bolt'?48:40)){p.life=0;E204.p2hits++;
+        if(p.kind==='bolt'){const air=d.alt>.5;hurtDragon(air?26:12,'bolt');}else hurtDragon(p.dmg||6,'arrow');puff(d.x,d.y-heightOf(),4,'rgba(200,200,200,',60,4);}}
+    for(const b of boulders){if(b.done||b.t+dt<b.T)continue;const dd=d2(b.tx,b.ty,d.x,d.y);
+      if(dd<b.r+20&&d.alt<DR.catAltSafe){const f=1-d.alt/DR.catAltSafe;hurtDragon(Math.round(26*(0.45+0.55*f)*(dd<b.r*.5?1:.7)),'boulder');E204.p2hits++;}}}
+  finally{D=D0;}}}
+{const _pj=updProjs;updProjs=function(dt){if(TP.on&&TP.dr[1])try{tpProjHits(dt);}catch(e){tpErr(e);}return _pj.apply(this,arguments);};}
+{const _sa=svApply;svApply=function(){const r=_sa.apply(this,arguments);if(TP.on)tpStop();return r;};}
+{const _ng=newGame;newGame=function(){const r=_ng.apply(this,arguments);if(TP.on){try{tpMakeP2();}catch(e){tpErr(e);tpStop();}}return r;};}
+{const _f=frameBody;frameBody=function(ts){if(TP.on&&scene==='title')tpStop();if(TP.on){TP.dt=Math.min(.05,(ts-(TP.lastTs||ts))/1000||0)||1/60;TP.lastTs=ts;}
+  return _f.apply(this,arguments);};}
+// ---- drawing: two views side by side, each with its own HUD ----
+// P2's dragon is drawn in blue: while it is drawn, every colour it sets is hue-rotated (cached), which is far cheaper than a canvas filter
+const TP_HUE=new Map();
+function tpHue(c){if(typeof c!=='string')return c;let r=TP_HUE.get(c);if(r!==undefined)return r;r=c;
+  let m=c.match(/^#([0-9a-f]{6})$/i),R,Gc,B,A=1;if(m){const n=parseInt(m[1],16);R=n>>16;Gc=(n>>8)&255;B=n&255;}
+  else if((m=c.match(/^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)$/i))){R=+m[1];Gc=+m[2];B=+m[3];A=m[4]===undefined?1:+m[4];}
+  if(R!==undefined){const mx=Math.max(R,Gc,B),mn=Math.min(R,Gc,B);if(mx-mn>18){ // only coloured tones; greys, black and white stay as they are
+      // rotate red/orange/gold towards blue/teal: swap channels (r,g,b) -> (b*.9, g*.95+r*.15, r)
+      const nr=Math.round(B*.85+Gc*.1),ng=Math.round(Math.min(255,Gc*.8+R*.25)),nb=Math.round(Math.min(255,R*1.02));r=`rgba(${nr},${ng},${nb},${A})`;}}
+  if(TP_HUE.size<4000)TP_HUE.set(c,r);return r;}
+const TP_PD=(()=>{try{const P=Object.getPrototypeOf(ctx);return {f:Object.getOwnPropertyDescriptor(P,'fillStyle'),s:Object.getOwnPropertyDescriptor(P,'strokeStyle'),sc:Object.getOwnPropertyDescriptor(P,'shadowColor'),P};}catch(e){return null;}})();
+function tpBlue(fn){const Pd=TP_PD;if(!Pd||!Pd.f||!Pd.s)return fn();const lg=ctx.createLinearGradient,rg=ctx.createRadialGradient;
+  const def=(k,dsc)=>Object.defineProperty(ctx,k,{configurable:true,get(){return dsc.get.call(ctx);},set(v){dsc.set.call(ctx,tpHue(v));}});
+  const gw=g=>{const a=g.addColorStop;g.addColorStop=function(o,c){return a.call(g,o,tpHue(c));};return g;};
+  def('fillStyle',Pd.f);def('strokeStyle',Pd.s);if(Pd.sc)def('shadowColor',Pd.sc);
+  ctx.createLinearGradient=function(){return gw(lg.apply(ctx,arguments));};ctx.createRadialGradient=function(){return gw(rg.apply(ctx,arguments));};
+  try{return fn();}finally{delete ctx.fillStyle;delete ctx.strokeStyle;delete ctx.shadowColor;delete ctx.createLinearGradient;delete ctx.createRadialGradient;}}
+function tpInView(d){const z=cam.z||1,hw=VW/2/z+260,hh=VH/2/z+300;return Math.abs(d.x-cam.x)<hw&&Math.abs(d.y-cam.y)<hh;}
+function tpDrawD(_dd,d){const two=d===TP.dr[1];
+  if(two)tpBlue(()=>_dd());else _dd();
+  txt(two?'P2':'P1',d.x,d.y-heightOf()-112,18,two?'#7fd0ff':'#ffb060','center');}
+{const _dd=drawDragon;drawDragon=function(){if(!TP.on||!TP.inView)return _dd.apply(this,arguments);const D0=D;tpDrawD(_dd,D0);
+  if(!TP.drawOther){TP.drawOther=1;try{for(let i=0;i<2;i++){const d=TP.dr[i];if(d&&d!==D0&&tpAlive(i)&&tpInView(d)){D=d;try{tpDrawD(_dd,d);}finally{D=D0;}}}}finally{TP.drawOther=0;}}};}
+function tpHudTag(i){ctx.setTransform(DPR,0,0,DPR,0,0);const two=i===1;panel(VW/2-30,8,60,26);txt(two?'P2':'P1',VW/2,27,17,two?'#7fd0ff':'#ffb060','center');
+  if(TP.down[i]>0&&!G.over){ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(0,VH*.38,VW,92);txt(`P${i+1}'s dragon is down`,VW/2,VH*.38+38,26,'#ffb0a0','center');
+    txt(`Back at the lair in ${Math.ceil(TP.down[i])} s`,VW/2,VH*.38+70,17,'#eee','center');}}
+{const _dh=drawHUD;drawHUD=function(){if(!TP.on||scene!=='play'||!TP.dr[1])return _dh.apply(this,arguments);if(!TP.inView)return;
+  const i=TP.view,_t=txt;if(i===1)txt=function(s){if(typeof s==='string'&&s.indexOf('WASD move')===0){const a=[].slice.call(arguments);a[0]=TP_P2HELP;return _t.apply(this,a);}return _t.apply(this,arguments);};
+  try{_dh.apply(this,arguments);}finally{txt=_t;}tpHudTag(i);};}
+function tpDrawSplit(_dw){const t0=performance.now(),W=VW,H=VH,hw=Math.floor(W/2),D0=D,c0={x:cam.x,y:cam.y,z:cam.z},own=Object.prototype.hasOwnProperty.call(ctx,'setTransform'),st=ctx.setTransform;
+  const k=Math.min(1,TP.dt*5);E204.splits++;
+  for(let i=0;i<2;i++){const d=TP.dr[i];if(!d)continue;const off=i?hw:0,vw=i?W-hw:hw,C=TP.cams[i],alive=tpAlive(i),show=alive?d:(tpAlive(1-i)?TP.dr[1-i]:d);
+    VW=vw;D=d;C.z=clamp(Math.min(W/1150,VH/760),.55,1.15)*TP.zoom*(1-.12*(alive?d.alt:0));
+    const tx=alive?d.x+d.vx*.35:LAIR.x,ty=alive?d.y-heightOf()*.5+d.vy*.35:LAIR.y;if(!C.init){C.x=tx;C.y=ty;C.init=1;}C.x=lerp(C.x,tx,k);C.y=lerp(C.y,ty,k);
+    ctx.save();st.call(ctx,1,0,0,1,0,0);ctx.beginPath();ctx.rect(off*DPR,0,vw*DPR,H*DPR);ctx.clip();
+    ctx.setTransform=function(a,b,c,dd,e,f){return st.call(ctx,a,b,c,dd,(e||0)+off*DPR,f||0);};
+    cam.x=C.x;cam.y=C.y;cam.z=C.z;TP.inView=true;TP.view=i;
+    try{D=show;_dw();D=d;withSafe(drawHUD);}catch(e){tpErr(e);}
+    finally{TP.inView=false;TP.view=-1;if(own)ctx.setTransform=st;else delete ctx.setTransform;ctx.restore();VW=W;D=D0;}}
+  cam.x=c0.x;cam.y=c0.y;cam.z=c0.z;
+  st.call(ctx,DPR,0,0,DPR,0,0);ctx.fillStyle='#120a06';ctx.fillRect(hw-2,0,4,H);ctx.fillStyle='rgba(255,210,120,.35)';ctx.fillRect(hw-.5,0,1,H);
+  E204.ms=E204.ms*.9+(performance.now()-t0)*.1;}
+{const _dw=drawWorld;drawWorld=function(){if(!TP.on||scene!=='play'||TP.inView||!TP.dr[1])return _dw.apply(this,arguments);tpDrawSplit(_dw);};}
+// ---- the main menu: a '👥 2 Players' row under the others (desktop only) ----
+function tpRowY(){return LD200.y0+6*LD200.p;}
+const TP_ROW_LAB='👥  2 Players  (split screen · P2: arrow keys or a 2nd controller)';
+{const _dt=drawTitle;drawTitle=function(){if(!tpAvail())return _dt.apply(this,arguments);
+  const cut=tpRowY()-2,sh=LD200.p+6;let dep=0;const _p=panel,_t=txt,FR=ctx.fillRect,SR=ctx.strokeRect,_l=typeof line==='function'?line:null;
+  panel=function(x,y,w,h){if(!dep&&y>=cut){const a=[].slice.call(arguments);a[1]=y+sh;dep++;try{return _p.apply(this,a);}finally{dep--;}}dep++;try{return _p.apply(this,arguments);}finally{dep--;}};
+  txt=function(s,x,y){if(!dep&&y>=cut){const a=[].slice.call(arguments);a[2]=y+sh;return _t.apply(this,a);}return _t.apply(this,arguments);};
+  ctx.fillRect=function(x,y,w,h){if(!dep&&y>=cut&&h<200)return FR.call(ctx,x,y+sh,w,h);return FR.apply(ctx,arguments);};
+  ctx.strokeRect=function(x,y,w,h){if(!dep&&y>=cut&&h<200)return SR.call(ctx,x,y+sh,w,h);return SR.apply(ctx,arguments);};
+  if(_l)line=function(x1,y1,x2,y2){if(!dep&&y1>=cut&&y2>=cut){const a=[].slice.call(arguments);a[1]=y1+sh;a[3]=y2+sh;return _l.apply(this,a);}return _l.apply(this,arguments);};
+  try{_dt.apply(this,arguments);}finally{panel=_p;txt=_t;delete ctx.fillRect;delete ctx.strokeRect;if(ctx.fillRect!==FR)ctx.fillRect=FR;if(ctx.strokeRect!==SR)ctx.strokeRect=SR;if(_l)line=_l;}
+  const T=TOUCH.tg;if(!T)return;
+  try{ctx.setTransform(DPR*T.k,0,0,DPR*T.k,DPR*T.ox,0);const W0=VW,y=tpRowY(),on=titleSel===6;panel(W0/2-230,y,460,LD200.h);
+    if(on){ctx.strokeStyle='#ffd24a';ctx.lineWidth=3;ctx.strokeRect(W0/2-230,y,460,LD200.h);}txt(TP_ROW_LAB,W0/2,y+18,14.5,on?'#ffd24a':'#9fd0ff','center');}
+  catch(e){tpErr(e);}finally{ctx.setTransform(DPR,0,0,DPR,0,0);}};}
+function tpTitleKeys(){if(scene!=='title'||(typeof PM!=='undefined'&&PM.on)||!tpAvail())return;
+  if(titleSel===5&&(P('arrowdown')||P('s'))){titleSel=6;delete pressed['arrowdown'];delete pressed['s'];return;}
+  if(titleSel!==6)return;
+  if(P('arrowup')||P('w')){titleSel=5;delete pressed['arrowup'];delete pressed['w'];}
+  for(const k of ['arrowdown','s','arrowleft','arrowright','a','d'])delete pressed[k];
+  if(P('enter')||P(' ')){delete pressed['enter'];delete pressed[' '];tpStart();}}
+{const _k=ld200Keys;ld200Keys=function(){try{tpTitleKeys();}catch(e){tpErr(e);}return _k.apply(this,arguments);};}
+{const _k=t202Keys;t202Keys=function(){try{tpTitleKeys();}catch(e){tpErr(e);}return _k.apply(this,arguments);};}
+{const _tt=titleTap;titleTap=function(x,y){try{const g=TOUCH.tg;if(tpAvail()&&g&&scene==='title'){const lx=(x-g.ox)/g.k,ly=y/g.k,ry=tpRowY();
+    if(lx>g.cx-230&&lx<g.cx+230&&ly>=ry-3&&ly<ry+LD200.h+3){titleSel=6;tpStart();return true;}}}catch(e){tpErr(e);}return _tt.apply(this,arguments);};}
 function drawWorld(){
   const z=cam.z;ctx.setTransform(DPR*z,0,0,DPR*z,DPR*(VW/2-cam.x*z),DPR*(VH/2-cam.y*z));
   if(G.shake>0){ctx.translate(R(-G.shake,G.shake),R(-G.shake,G.shake));}

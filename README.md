@@ -1647,3 +1647,25 @@ Before and after:
 - Family-friendly, like King William: he can never be eaten or killed. At worst he sees stars for a while.
 
 Screenshots: `screenshots/q201h_longhouse_*.png` (the longhouse), `screenshots/q201h_boss_*.png` (the boss fight), `screenshots/q201h_dizzy_hoard_*.png` (knocked out dizzy, the hoard spills).
+
+## Batch 204: two players, split screen on one computer
+
+A new **👥 2 Players** row on the desktop main menu starts a same-screen split-screen game: the screen splits side by side, P1 (red dragon) on the left and P2 (blue dragon) on the right, each with their own camera and HUD (health, stamina, fire, hunger, minimap).
+
+- **Shared**: one world, one hoard, one castle level and progression. Gold either dragon delivers to the lair goes into the same hoard.
+- **Enemies and bosses** go for whichever dragon is nearest. Arrows, bolts and boulders can hit either dragon.
+- **Falling**: when one dragon falls, it drops the gold it was carrying and comes back at the lair after 8 seconds at full strength while the other dragon keeps playing. If both are down, the game is over.
+- **Saves**: autosave and the save slots still work. Continuing or loading a save starts in 1-player mode.
+- **Touch devices** (iPhone/iPad) stay single-player and the row is hidden. Single player is unchanged.
+
+Controls:
+
+| | Player 1 | Player 2 |
+|---|---|---|
+| Move | WASD | Arrow keys |
+| Fire | Space | / (or Enter) |
+| Fly / land | F | ; |
+| Eat / grab | E | . |
+| Stomp / dive / scratch | Q (or Shift) | , |
+
+Controllers: with one controller plugged in, it plays as P2. With two, the first is P1 and the second is P2. A/RT fire, X eat, B stomp, Y fly, Start pause, Select/LB map. P (pause), M (map), N (mute) and R (menu) are shared.
