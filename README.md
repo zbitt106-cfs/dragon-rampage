@@ -1676,3 +1676,7 @@ Controllers: with one controller plugged in, it plays as P2. With two, the first
 - **Continue** (the most recent save) and **Load** of a 2P save bring the split screen back with both dragons at the lair, landed, just like P1's Continue rule. The Continue row and the Load screen mark them with **👥 2P**.
 - 1P saves are written and loaded exactly as before, and old saves keep working. Loading a 1P save while playing 2P goes back to one player.
 - On iPhone and other touch devices a 2P save loads as an ordinary one-player game. Damaged 2P data in a save is ignored and loads as 1P.
+
+## Batch 204b: gold goes straight to the hoard for both players
+
+In a two-player game both dragons' gold is now swept into the lair hoard every frame (before, only P1's was, so P2's pickups showed up as a carried number until P2 reached the lair). A dragon that falls banks anything it holds first, so a fall never spills or loses gold. Single player is unchanged.

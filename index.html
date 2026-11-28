@@ -14329,6 +14329,15 @@ function tpLoad(L){
   if(!n)return _dt.apply(this,arguments);
   const _t=txt;txt=function(s){if(typeof s==='string'&&s.startsWith('⟲  Continue  (')&&s.indexOf('2P')<0)arguments[0]=s.replace(' · castle',' · 👥 2P · castle');return _t.apply(this,arguments);};
   try{return _dt.apply(this,arguments);}finally{txt=_t;}};}
+
+// ================= 204b: in two-player games gold goes straight to the lair hoard for BOTH dragons =================
+// partGA sweeps only the dragon the world update is running as (D), once per update. P2's pickups (coins, piles, loot) used to sit in P2.gold until it reached
+// the lair, showing a carried number and, if P2 fell first, spilling most of it. Now both dragons are swept into G.stash every frame, and a dragon that falls
+// banks whatever it holds before it drops anything.
+const E204b={v:1,err:null,swept:0};
+function tpSweep(){for(let i=0;i<2;i++){const d=TP.dr[i];if(!d||!(d.gold>0))continue;const Dc=D;D=d;try{E204b.swept+=gaDeposit()||0;}catch(e){E204b.err=String(e&&e.stack||e);}finally{D=Dc;}}}
+{const _u=update;update=function(dt){const r=_u.apply(this,arguments);if(TP.on&&scene==='play'&&G&&TP.dr[0]&&TP.dr[1])tpSweep();return r;};}
+{const _f=tpFall;tpFall=function(i){try{if(TP.on&&G&&TP.dr[0]&&TP.dr[1])tpSweep();}catch(e){E204b.err=String(e&&e.stack||e);}return _f.apply(this,arguments);};}
 function drawWorld(){
   const z=cam.z;ctx.setTransform(DPR*z,0,0,DPR*z,DPR*(VW/2-cam.x*z),DPR*(VH/2-cam.y*z));
   if(G.shake>0){ctx.translate(R(-G.shake,G.shake),R(-G.shake,G.shake));}
