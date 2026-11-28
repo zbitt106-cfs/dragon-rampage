@@ -7162,3 +7162,44 @@ vk206Mouth();
     if(G&&G.banner&&G.banner.sub)G.banner.sub=String(G.banner.sub).replace('sails up from the south','sails from Midgard');}
   catch(e){e206err(e);}
   return r;};}
+
+// ======================= queue 209: princes' armies are 4x as big on every difficulty =======================
+// Troop count (foot, knights, archers, cavalry) is 4x whatever princeInfo already returned, including the
+// 188 rule that normal/easy fleets keep the first prince's strength, and hard mode's per-tier climb.
+// The cap still applies before the multiply (max 40 -> 160). Siege engines and the prince himself are unchanged.
+// If a 4x army would be heavy on iPhone, keep the count and draw far / overflow troops as cheap silhouettes
+// (off-screen units were already culled). Formation widens so a long column does not teleport.
+// Marker for live-verify: E209.
+const E209={v:1,mul:4,lod:0,full:0,err:null};
+function e209err(e){if(!E209.err)E209.err=String(e&&e.stack||e);}
+{const _pi=princeInfo;princeInfo=function(l){const r=_pi.apply(this,arguments);
+  try{if(r&&r.army){const m=E209.mul,A=r.army;A.foot*=m;A.knight*=m;A.archer*=m;A.cavalry*=m;r.total=A.foot+A.knight+A.archer+A.cavalry;}}
+  catch(e){e209err(e);}
+  return r;};}
+
+{const _ps=princeStep;princeStep=function(u,dt){const c=u&&u.prince;
+  if(!c||c!==PRN.cur||u.isPrince||c.done||u.prFlee)return _ps.apply(this,arguments);
+  const dd=dist(u,D),low=D.alt<DR.hitAltSword;
+  if(dd<(u.type==='archer'?470:low?340:230))return _ps.apply(this,arguments);
+  const ch=c.boss;if(!ch||ch.dead)return _ps.apply(this,arguments);
+  const n=Math.max(1,c.members.length),cols=n>80?12:n>32?8:4;
+  const i=c.members.indexOf(u),row=1+Math.floor(Math.max(0,i-1)/cols),col=(Math.max(0,i-1)%cols)-(cols-1)/2;
+  const nx=(c.path&&c.path[0])||ch,ha=Math.atan2(nx.y-ch.y,nx.x-ch.x),
+    tx=ch.x-Math.cos(ha)*26*row-Math.sin(ha)*20*col,ty=ch.y-Math.sin(ha)*26*row+Math.cos(ha)*20*col;
+  const lim=1100+cols*50;if(d2(u.x,u.y,tx,ty)>lim){u.x=tx;u.y=ty;}else if(d2(u.x,u.y,tx,ty)>36)moveTo(u,tx,ty,u.mounted?115:88,dt);
+  u.anim+=dt*5;u.face=Math.cos(ha)>=0?1:-1;if(u.mounted)u.ha=ha;return true;};}
+
+function pr209Prep(){const c=typeof PRN!=='undefined'&&PRN.cur;if(!c||!c.members)return;
+  const lim=typeof GFX_HI!=='undefined'&&GFX_HI?36:22,far=(typeof GFX_HI!=='undefined'&&GFX_HI?640:460),far2=far*far,near=[];
+  for(const u of c.members){if(!u||u.dead||u.isPrince)continue;const dx=u.x-cam.x,dy=u.y-cam.y;u._prD=dx*dx+dy*dy;u._prLod=u._prD>far2;if(!u._prLod)near.push(u);}
+  if(near.length>lim){near.sort((a,b)=>a._prD-b._prD);for(let i=lim;i<near.length;i++)near[i]._prLod=true;}}
+function pr209Lod(u){return !!(u&&u.prince&&!u.isPrince&&u._prLod);}
+function pr209Blob(u){const x=u.x,y=u.y,col=u.colr||(u.prince&&u.prince.col)||'#1f3f9a';
+  ell(x,y+2,u.mounted?11:7,u.mounted?5:3.2,'rgba(0,0,0,.22)');
+  if(u.mounted){ell(x,y-4,10,6,'#6a4a2a');ell(x,y-14,5.5,7,col);}
+  else if(u.type==='archer'){ell(x,y-8,5,9,col);rect(x+(u.face||1)*3,y-16,1.5,14,'#4a3a20');}
+  else ell(x,y-8,5.5,10,col);
+  E209.lod++;}
+{const _dw=drawWorld;drawWorld=function(){try{pr209Prep();}catch(e){e209err(e);}return _dw.apply(this,arguments);};}
+{const _dk=drawKnight;drawKnight=function(u){if(pr209Lod(u)){pr209Blob(u);return;}if(u&&u.prince&&!u.isPrince)E209.full++;return _dk.apply(this,arguments);};}
+{const _dp=drawPerson;drawPerson=function(u){if(pr209Lod(u)){pr209Blob(u);return;}if(u&&u.prince&&!u.isPrince)E209.full++;return _dp.apply(this,arguments);};}

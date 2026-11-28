@@ -1711,3 +1711,10 @@ The 201n/o Iceland isle in the south-west sea (at -8200, 5550), and everything o
 - Non-hired Vikings and Midgard beasts stay blocked by that wall, as before. The dragon still cannot cross until the serpent is beaten.
 - Mercenary hires, berth selection (vkRoleNext), King William's ship-hire payments and Jarl James's longhouse hoard work as they did. The hire banner now says the warship sails from Midgard.
 - Single-player and two-player games both get the same rules.
+
+## Batch 209: princes' armies are four times as big
+
+Every prince army is now four times as large, by troop count (foot soldiers, knights, archers and cavalry), on every difficulty, in one-player and two-player games. The old 188 rule is still in effect: on easy and normal, later princes keep the first prince's strength, so every easy army is 16 soldiers (was 4) and every normal army is 24 (was 6). Hard still grows with each prince tier, then that count is multiplied by four, up to a cap of 160 (was 40). Siege engines and the prince himself are unchanged.
+
+A 160-soldier column would have been too long for the old tight formation, so the army now spreads into a wider rank when it is large, and far or overflow troops (beyond a cap of 22 detailed sprites on iPhone, 36 on a high-graphics desktop) are drawn as cheap silhouettes. Units that are off the screen were already skipped. The 4x count is kept even when a scene is busy; only the draw is cheapened.
+
