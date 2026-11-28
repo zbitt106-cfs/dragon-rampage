@@ -1688,3 +1688,7 @@ In a two-player game the hatch check only looked at the primary dragon (P1 if th
 - Either dragon can now carry and hatch the white (light) or the dark egg at the lair, the same way a one-player game does.
 - If a dragon falls while carrying an egg, the egg goes back to its citadel (it does not auto-hatch when that dragon respawns at the lair).
 - Single player is unchanged.
+
+## Batch 205: the water life is edible
+
+The schools of fish, leaping fish, dolphins, whales, seals, turtles and jellyfish in the lakes, rivers and sea can now be eaten, with the usual bite rules (in front of the jaws, and one chomp can catch several small fish). Eating one heals and feeds the dragon, the same way other sea prey does. In a two-player game either dragon can eat them, and only that dragon is healed. A decorative whale can be swallowed in one bite (it has no health bar to wear down). Eaten creatures are gone for a short while and then return. Existing sea units and single-player play are unchanged.
