@@ -1718,3 +1718,16 @@ Every prince army is now four times as large, by troop count (foot soldiers, kni
 
 A 160-soldier column would have been too long for the old tight formation, so the army now spreads into a wider rank when it is large, and far or overflow troops (beyond a cap of 22 detailed sprites on iPhone, 36 on a high-graphics desktop) are drawn as cheap silhouettes. Units that are off the screen were already skipped. The 4x count is kept even when a scene is busy; only the draw is cheapened.
 
+## Batch 210: Easy mode grows more gently, and wizards now scale on Normal too
+
+On Easy, the castle and its stockpiles grow more gently with each castle level — half of Normal's per-level growth. The gate and barracks still start at 260 and 220 HP, but they now gain +40 and +30 HP per level (Normal is +80 and +60). Gold piles, wood and stone stock, and the princess ransom use the same half-rate rule.
+
+Prince armies and the mini-bosses (the griffin, Nessie, the hydra, and the same health/damage curve on magic towers) stay flat on Normal. On Easy they grow at half of Hard's per-level rate. Easy prince armies still start at 16 soldiers (the 4x Easy base) and then add 12 troops at each later 5-level prince, capped at 80 — well under Hard's 160. The existing cheap silhouettes and off-screen cull keep a large army smooth on iPhone. Siege engines and the prince himself are unchanged.
+
+Both wizards (Storm and Dark) now also grow with the castle level:
+
+- Hard is unchanged: +25% health / +20% spell damage per level.
+- Normal is half of Hard: +12.5% health / +10% damage per level.
+- Easy is half of Normal: +6.25% health / +5% damage per level, on top of Easy's usual 0.7 health factor.
+
+The wizard-beat stacking attack bonus is unchanged (+10% on Easy). The same numbers apply in one-player and two-player games, and they are kept across save and load.

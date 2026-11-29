@@ -14668,6 +14668,90 @@ function pr209Blob(u){const x=u.x,y=u.y,col=u.colr||(u.prince&&u.prince.col)||'#
 {const _dw=drawWorld;drawWorld=function(){try{pr209Prep();}catch(e){e209err(e);}return _dw.apply(this,arguments);};}
 {const _dk=drawKnight;drawKnight=function(u){if(pr209Lod(u)){pr209Blob(u);return;}if(u&&u.prince&&!u.isPrince)E209.full++;return _dk.apply(this,arguments);};}
 {const _dp=drawPerson;drawPerson=function(u){if(pr209Lod(u)){pr209Blob(u);return;}if(u&&u.prince&&!u.isPrince)E209.full++;return _dp.apply(this,arguments);};}
+// ======================= queue 210: EASY mode grows more gently with the castle level =======================
+// Easy only. Normal and hard are unchanged. 1P and 2P share the same world numbers. Saves store the resulting values.
+//
+// Castles + resources already grew on easy at the same per-level rate as normal. Easy now uses HALF of normal's rate:
+//   gate +40 HP/level (was +80, same 260 at L1); barracks +30 HP/level (was +60, same 220 at L1);
+//   gold piles start at 20+5*(L-1) then x1.05^(L-1) (normal is 20+10*(L-1) then x1.10^(L-1));
+//   wood/stone stock x1.05^(L-1) (normal x1.10^(L-1)); ransom +25 gold/level (normal +50).
+//   Tower-archer and gate-guard counts were already +1/level on easy vs +2 on normal (half) — left as they are.
+//
+// Prince armies and mini bosses are still flat on normal: on easy they grow at HALF of HARD's live linear rates
+// (hard is +15% health / +10% damage per level, not the older compounding 1.2^ / 1.1^):
+//   mini bosses (and magic towers, which use the same bossHpMul / bossDmMul) +7.5% health / +5% damage per level.
+// 210 update 2: both wizards now also scale on NORMAL, at half of hard's live linear rates, and easy is half of that:
+//   hard unchanged +25% health / +20% spell damage per level (linear);
+//   normal +12.5% health / +10% damage per level (half of hard);
+//   easy +6.25% health / +5% damage per level (half of normal), on top of easy's usual 0.7 health factor
+//     (Storm 210, Dark 368 at L1);
+//   prince armies start at the 4x easy base of 16 and add half of hard's post-4x per-tier growth (+12 troops per
+//     5-level tier), capped at 80 (well under hard's 160). Composition fills in as the army grows. Ships, siege
+//     and the prince himself stay on the 188 first-prince rule. Existing 209 LOD / off-screen cull still apply.
+//
+// The wizard-beat stacking attack bonus stays +10% per repeat win on easy (pb146Step). Marker: E210.
+const E210={v:1,err:null};
+function e210err(e){if(!E210.err)E210.err=String(e&&e.stack||e);}
+function lv210E(){try{return !!(G&&G.easy)&&!lv188H();}catch(e){return !!(G&&G.easy);}}
+function lv210BossHp(){return lv188H()?1+LV188.bossHp*(lvsL()-1):lv210E()?1+LV188.bossHp*.5*(lvsL()-1):1;}
+function lv210BossDm(){return lv188H()?1+LV188.bossDm*(lvsL()-1):lv210E()?1+LV188.bossDm*.5*(lvsL()-1):1;}
+function lv210WizHp(){const n=lvsL()-1;return lv188H()?1+LV188.wizHp*n:lv210E()?1+LV188.wizHp*.25*n:1+LV188.wizHp*.5*n;}
+function lv210WizDm(){const n=lvsL()-1;return lv188H()?1+LV188.wizDm*n:lv210E()?1+LV188.wizDm*.25*n:1+LV188.wizDm*.5*n;}
+function lv210WizOn(){return !lv188H();}// easy or normal (hard already uses the 188 wizard hooks)
+bossHpMul=lv210BossHp;bossDmMul=lv210BossDm;WZ140.hpMul=lv210WizHp;
+const PR210={base:16,step:12,cap:80};
+function pr210Total(k){return Math.min(PR210.cap,PR210.base+PR210.step*Math.max(0,(k||1)-1));}
+function pr210Mix(k,total){if((k||1)<=1)return{foot:4,knight:8,archer:4,cavalry:0};
+  const archer=Math.round(total*Math.min(.32,.2+.04*(k-1))),cavalry=Math.round(total*Math.min(.3,.12+.05*(k-1))),
+    knight=Math.round(total*.25),foot=Math.max(1,total-archer-cavalry-knight);
+  return{foot,knight,archer,cavalry};}
+{const _pi=princeInfo;princeInfo=function(l){const r=_pi.apply(this,arguments);
+  try{if(!lv210E()||!r||!r.army)return r;
+    const k=typeof princeK==='function'?princeK(r.lvl||l):Math.max(1,Math.floor((r.lvl||l||1)/5));
+    const want=pr210Total(k),A=pr210Mix(k,want);r.army=A;r.total=A.foot+A.knight+A.archer+A.cavalry;}
+  catch(e){e210err(e);}
+  return r;};}
+
+function lv210ResMul(l){return Math.pow(1.05,Math.max(0,(l|0)-1));}
+function lv210FixCastle(){if(!lv210E()||!G)return;
+  try{const L=Math.max(1,G.lvl||1);
+    const fix=(kind,base,step)=>{const s=typeof structures!=='undefined'&&structures.find(x=>x&&x.kind===kind);if(!s)return;
+      const want=base+step*(L-1),f=s.maxHp>0?s.hp/s.maxHp:1;s.maxHp=want;s.hp=Math.max(1,Math.round(want*f));if(s.hp0)s.hp0=want;};
+    fix('gate',260,40);fix('barracks',220,30);
+    const pile=Math.round((20+5*(L-1))*lv210ResMul(L));
+    if(typeof goldPiles!=='undefined'&&goldPiles)for(const p of goldPiles)if(p)p.amt=pile;
+    G.wood=Math.round(100*lv210ResMul(L));G.stone=Math.round(20*lv210ResMul(L));}
+  catch(e){e210err(e);}}
+{const _ng=newGame;newGame=function(){
+  try{if(typeof WZB!=='undefined'){WZB.maxHp=0;WZB.lvl=0;}if(typeof DWB!=='undefined')DWB.maxHp=0;}catch(e){e210err(e);}
+  const r=_ng.apply(this,arguments);try{lv210FixCastle();}catch(e){e210err(e);}return r;};}
+{const _rf=ransomFor;ransomFor=function(lvl,treasury){
+  if(!lv210E())return _rf.apply(this,arguments);
+  return Math.round(RANSOM.base+(RANSOM.perLvl*.5)*Math.max(0,lvl-1)+RANSOM.treasury*Math.max(0,treasury||0));};}
+
+{const _s=wzStart;wzStart=function(){
+  try{if(lv210WizOn()&&WZB&&WZB.lvl!==((G&&G.lvl)||1))WZB.maxHp=0;}catch(e){e210err(e);}
+  const r=_s.apply(this,arguments);
+  try{if(lv210WizOn()&&WZB)WZB.lvl=(G&&G.lvl)||1;}catch(e){e210err(e);}
+  return r;};}
+{const _d=dwStart;dwStart=function(){
+  try{if(lv210WizOn()&&DWB&&DWB.lvl!==((G&&G.lvl)||1))DWB.maxHp=0;}catch(e){e210err(e);}
+  const r=_d.apply(this,arguments);
+  try{if(lv210WizOn()&&DWB){const want=Math.round(Math.round(DW_HP*(EASY?.7:1))*lv210WizHp());
+    if(DWB.maxHp!==want){const f=DWB.maxHp>0?DWB.hp/DWB.maxHp:1;DWB.maxHp=want;DWB.hp=Math.max(1,Math.round(want*f));}
+    DWB.lvl=(G&&G.lvl)||1;}}catch(e){e210err(e);}
+  return r;};}
+{const _hd=hurtDragon;hurtDragon=function(d,src){
+  try{if(lv210WizOn()&&typeof d==='number'&&d>0&&typeof HM_WIZ!=='undefined'&&HM_WIZ[src]&&((typeof WZB!=='undefined'&&WZB.on)||(typeof DWB!=='undefined'&&DWB.on)))
+    arguments[0]=d*lv210WizDm();}catch(e){e210err(e);}
+  return _hd.apply(this,arguments);};}
+// Load keeps saved castle/resource amounts (spent wood, damaged gate, stolen piles). Refresh wizard max HP on easy and normal.
+{const _sa=svApply;svApply=function(d){const r=_sa.apply(this,arguments);
+  try{if(lv210WizOn()){
+    if(typeof WZB!=='undefined'&&WZB.maxHp){const m=wzMaxHp(),f=WZB.maxHp>0?WZB.hp/WZB.maxHp:1;WZB.maxHp=m;WZB.hp=Math.max(1,Math.round(m*f));WZB.lvl=(G&&G.lvl)||1;}
+    if(typeof DWB!=='undefined'&&DWB.maxHp){const m=Math.round(Math.round(DW_HP*(EASY?.7:1))*lv210WizHp()),f=DWB.maxHp>0?DWB.hp/DWB.maxHp:1;DWB.maxHp=m;DWB.hp=Math.max(1,Math.round(m*f));DWB.lvl=(G&&G.lvl)||1;}}}
+  catch(e){e210err(e);}
+  return r;};}
 function drawWorld(){
   const z=cam.z;ctx.setTransform(DPR*z,0,0,DPR*z,DPR*(VW/2-cam.x*z),DPR*(VH/2-cam.y*z));
   if(G.shake>0){ctx.translate(R(-G.shake,G.shake),R(-G.shake,G.shake));}
