@@ -7287,3 +7287,72 @@ function lv210FixCastle(){if(!lv210E()||!G)return;
     if(typeof DWB!=='undefined'&&DWB.maxHp){const m=Math.round(Math.round(DW_HP*(EASY?.7:1))*lv210WizHp()),f=DWB.maxHp>0?DWB.hp/DWB.maxHp:1;DWB.maxHp=m;DWB.hp=Math.max(1,Math.round(m*f));DWB.lvl=(G&&G.lvl)||1;}}}
   catch(e){e210err(e);}
   return r;};}
+
+// ======================= queue 217: 2P late-game graphics were vanishing because terrain-chunk canvases leaked =======================
+// Root cause: getChunk evicts when the cache is over 72, but it compares `used` before the new chunk is stamped, and a
+// just-built chunk still has used=0. After a long roam (two split-screen cameras fill that cap twice as fast — often
+// by castle level 20-23) every new chunk is baked, immediately thrown out of the map, and never drawn. The abandoned
+// 512px canvases are not recycled, so Safari / iOS (and eventually any GPU) drop bitmap backing stores — "lots of
+// graphics gone" with a healthy machine and no JS exception. 2P also reset the per-frame build budget in each pane
+// and could remake water/vignette buffers when the two pane widths disagreed by 1px.
+// Fix: stamp used/gen first, never evict a chunk already used this frame, recycle evicted and resized canvases, share
+// one even buffer width across both panes, and give 2P a slightly larger cap so both views stay cached. Marker: E217.
+const E217={v:1,err:null,created:0,reused:0,recycled:0,dropped:0,evicted:0,pool:new Map(),frame:0};
+function e217err(e){if(!E217.err)E217.err=String(e&&e.stack||e);}
+function lv217Key(w,h){return (w|0)+'x'+(h|0);}
+function lv217Make(w,h){
+  w=Math.max(1,w|0);h=Math.max(1,h|0);
+  const k=lv217Key(w,h),p=E217.pool.get(k);
+  if(p&&p.length){E217.reused++;const c=p.pop();try{const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.clearRect(0,0,c.width,c.height);}catch(e){}return c;}
+  E217.created++;const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
+function lv217Recycle(c){
+  if(!c||!c.width)return;
+  const k=lv217Key(c.width,c.height);let p=E217.pool.get(k);if(!p)E217.pool.set(k,p=[]);
+  if(p.length>=8){E217.dropped++;try{c.width=1;c.height=1;}catch(e){}return;}
+  p.push(c);E217.recycled++;}
+function lv217RecycleChunk(ch){
+  if(!ch)return;lv217Recycle(ch.det);lv217Recycle(ch.wm);lv217Recycle(ch.foam);ch.det=ch.wm=ch.foam=null;}
+function lv217Cap(){return (typeof TP!=='undefined'&&TP.on)?96:72;}
+function lv217PrepBuf(){
+  try{if(typeof GX==='undefined')return;const bw=Math.ceil(VW/2),bh=Math.ceil(VH/2);
+    if(GX.wb&&(GX.wb.width!==bw||GX.wb.height!==bh)){lv217Recycle(GX.wb);lv217Recycle(GX.wm);GX.wb=GX.wm=null;}
+    if(GX.vig&&(GX.vig.width!==bw||GX.vig.height!==bh)){lv217Recycle(GX.vig);GX.vig=null;}
+    if(GX.lb&&(GX.lb.width!==bw||GX.lb.height!==bh)){lv217Recycle(GX.lb);GX.lb=null;}
+    if(GX.vigF&&(GX.vigF.width!==VW||GX.vigF.height!==VH)){lv217Recycle(GX.vigF);GX.vigF=null;}
+    if(GX.vigH&&(GX.vigH.width!==VW||GX.vigH.height!==VH)){lv217Recycle(GX.vigH);GX.vigH=null;}
+    if(GX.sun199){const sw=Math.ceil(VW/4),sh=Math.ceil(VH/4);if(GX.sun199.width!==sw||GX.sun199.height!==sh){lv217Recycle(GX.sun199);GX.sun199=null;}}
+  }catch(e){e217err(e);}}
+{const _mk=mkCv;mkCv=function(w,h){try{return lv217Make(w,h);}catch(e){e217err(e);return _mk(w,h);}};}
+{const _gc=getChunk;getChunk=function(ci,cj,canBuild){
+  try{const key=ci*1000+cj;let ch=GX.chunks.get(key);
+    if(!ch&&canBuild){ch=buildChunk(ci,cj);ch.used=performance.now();ch.gen=E217.frame;GX.frameBuilds++;GX.chunks.set(key,ch);
+      const cap=lv217Cap(),gen=E217.frame;
+      while(GX.chunks.size>cap){let ok=null,ou=1e18;
+        for(const[k,v]of GX.chunks){if(k===key)continue;if((v.gen||0)===gen)continue;if(v.used<ou){ou=v.used;ok=k;}}
+        if(ok==null)break;const old=GX.chunks.get(ok);GX.chunks.delete(ok);lv217RecycleChunk(old);E217.evicted++;}}
+    if(ch){ch.used=performance.now();ch.gen=E217.frame;}
+    return ch;}
+  catch(e){e217err(e);return _gc.apply(this,arguments);}};}
+{const _wh=drawWaterHi;drawWaterHi=function(){try{lv217PrepBuf();
+    const t=performance.now();if(!E217._wt||t-E217._wt>10){E217.frame++;E217._wt=t;if(GX)GX.frameBuilds=0;}
+    const keep=GX&&GX.frameBuilds||0;const r=_wh.apply(this,arguments);
+    if(GX&&GX.frameBuilds<keep)GX.frameBuilds=keep;return r;}
+  catch(e){e217err(e);return _wh.apply(this,arguments);}};}
+{const _gp=gfxPost;gfxPost=function(){try{lv217PrepBuf();}catch(e){e217err(e);}return _gp.apply(this,arguments);};}
+{const _hv=typeof h199Vig==='function'?h199Vig:null;if(_hv)h199Vig=function(){try{lv217PrepBuf();}catch(e){e217err(e);}return _hv.apply(this,arguments);};}
+{const _sp=tpDrawSplit;tpDrawSplit=function(_dw){
+  try{const t0=performance.now(),W=VW,H=VH,hw=Math.floor(W/2),even=(hw&~1)||2,D0=D,c0={x:cam.x,y:cam.y,z:cam.z};
+    const own=Object.prototype.hasOwnProperty.call(ctx,'setTransform'),st=ctx.setTransform,k=Math.min(1,TP.dt*5);E204.splits++;
+    E217.frame++;if(GX)GX.frameBuilds=0;
+    for(let i=0;i<2;i++){const d=TP.dr[i];if(!d)continue;const off=i?hw:0,vw=i?W-hw:hw,C=TP.cams[i],alive=tpAlive(i),show=alive?d:(tpAlive(1-i)?TP.dr[1-i]:d);
+      VW=even;D=d;C.z=clamp(Math.min(W/1150,VH/760),.55,1.15)*TP.zoom*(1-.12*(alive?d.alt:0));
+      const tx=alive?d.x+d.vx*.35:LAIR.x,ty=alive?d.y-heightOf()*.5+d.vy*.35:LAIR.y;if(!C.init){C.x=tx;C.y=ty;C.init=1;}C.x=lerp(C.x,tx,k);C.y=lerp(C.y,ty,k);
+      ctx.save();st.call(ctx,1,0,0,1,0,0);ctx.beginPath();ctx.rect(off*DPR,0,vw*DPR,H*DPR);ctx.clip();
+      ctx.setTransform=function(a,b,c,dd,e,f){return st.call(ctx,a,b,c,dd,(e||0)+off*DPR,f||0);};
+      cam.x=C.x;cam.y=C.y;cam.z=C.z;TP.inView=true;TP.view=i;
+      try{D=show;_dw();D=d;withSafe(drawHUD);}catch(e){tpErr(e);e217err(e);}
+      finally{TP.inView=false;TP.view=-1;if(own)ctx.setTransform=st;else delete ctx.setTransform;ctx.restore();VW=W;D=D0;}}
+    cam.x=c0.x;cam.y=c0.y;cam.z=c0.z;
+    st.call(ctx,DPR,0,0,DPR,0,0);ctx.fillStyle='#120a06';ctx.fillRect(hw-2,0,4,H);ctx.fillStyle='rgba(255,210,120,.35)';ctx.fillRect(hw-.5,0,1,H);
+    E204.ms=E204.ms*.9+(performance.now()-t0)*.1;return;}
+  catch(e){e217err(e);return _sp.apply(this,arguments);}};}

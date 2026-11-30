@@ -1731,3 +1731,9 @@ Both wizards (Storm and Dark) now also grow with the castle level:
 - Easy is half of Normal: +6.25% health / +5% damage per level, on top of Easy's usual 0.7 health factor.
 
 The wizard-beat stacking attack bonus is unchanged (+10% on Easy). The same numbers apply in one-player and two-player games, and they are kept across save and load.
+
+## Batch 217: 2P late-game graphics stay drawn once the terrain-chunk cache fills
+
+On a long two-player run, around castle level 23, lots of terrain and sprites could go blank even on a healthy machine. The cause was the High-graphics terrain-chunk cache: once 72 chunks were stored, `getChunk` evicted by the lowest `used` stamp, but a just-built chunk still had `used=0`, so it evicted itself, was never drawn, and left its 512px canvases behind. Two split-screen cameras fill that cap twice as fast. New terrain would keep being baked and thrown away, and Safari / iOS (and eventually any GPU) can then drop bitmap backing stores.
+
+The cache now stamps `used` and a per-frame generation before eviction, never evicts a chunk already used this frame, and recycles evicted and resized offscreen canvases instead of abandoning them. Both split-screen panes share one even buffer width so water and vignette canvases are not remade when the window is odd, and a two-player game is allowed 96 cached chunks so both views stay on screen. One-player games keep the old 72-slot cap, plus the same reuse. The same numbers apply after save and load.
