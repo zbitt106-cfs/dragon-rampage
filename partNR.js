@@ -8347,3 +8347,87 @@ function e230Carrier(){return typeof e218Carrier==='function'?e218Carrier():null
       else if(/take the (light|dark) egg home/i.test(s))arguments[0]='Return to lair';}
       return _t.apply(this,arguments);};
     try{return _da.apply(this,arguments);}finally{txt=_t;}};}
+// ======================= QUEUE 231 (+u1,u2): short carry/grab subs, flags may sit on the lair mound if they don't block the cave/pit/rest and keep min spacing, short Death banner, marker E231 =======================
+const E231={err:0,minSp:40};
+function e231err(e){try{E231.err=(E231.err||0)+1;E231.last=String((e&&e.message)||e);}catch(x){}}
+
+// grey mound (partW), used by tests — flags may stand on it
+function e231OnMound(x,y,pad){
+  if(typeof LAIR==='undefined'||!LAIR)return false;
+  pad=pad||0;
+  const cx=LAIR.x,cy=LAIR.y+40,rx=330+pad,ry=250+pad,nx=(x-cx)/rx,ny=(y-cy)/ry;
+  return nx*nx+ny*ny<=1;
+}
+
+// keep-outs: brown pit/hoard, cave mouth at the back, dragon landing/rest in front
+function e231Blocked(x,y){
+  if(typeof LAIR==='undefined'||!LAIR)return 0;
+  const L=LAIR,px=(x-L.x)/118,py=(y-(L.y+20))/78;
+  if(px*px+py*py<=1)return 'pit';
+  const cx=(x-(L.x+10))/110,cy=(y-(L.y-70))/76;
+  if(cx*cx+cy*cy<=1)return 'cave';
+  if(Math.hypot(x-L.x,y-(L.y+150))<88)return 'rest';
+  return 0;
+}
+
+// start from the 224 lair rings (on-mound is fine); only push a flag out if it blocks a keep-out or sits closer than E231.minSp
+function e231Place(a,rx,ry,cx,cy,S,min){
+  for(let k=1;k<=2.8;k+=0.06){
+    const x=cx+Math.cos(a)*rx*k,y=cy+Math.sin(a)*ry*k;
+    if(e231Blocked(x,y))continue;
+    if(S.some(s=>Math.hypot(s.x-x,s.y-y)<min))continue;
+    return{x,y,a};
+  }
+  for(const da of[0.12,-0.12,0.24,-0.24,0.36,-0.36,0.5,-0.5]){
+    for(let k=1.1;k<=3;k+=0.1){
+      const x=cx+Math.cos(a+da)*rx*k,y=cy+Math.sin(a+da)*ry*k;
+      if(e231Blocked(x,y))continue;
+      if(S.some(s=>Math.hypot(s.x-x,s.y-y)<min))continue;
+      return{x,y,a:a+da};
+    }
+  }
+  return{x:cx+Math.cos(a)*rx*2.2,y:cy+Math.sin(a)*ry*2.2,a};
+}
+function e231BuildLair(){
+  const cx=typeof HX==='function'?HX():(typeof LAIR!=='undefined'?LAIR.x-10:0);
+  const cy=(typeof HY==='function'?HY():(typeof LAIR!=='undefined'?LAIR.y+22:0))+8;
+  // inner ring = original 224; mid/outer a little more open so neighbours stay >= minSp, still on the mound
+  const rings=[[12,168,112],[14,216,156],[14,264,200]],min=E231.minSp||40,S=[];
+  for(const [n,rx,ry] of rings)for(let i=0;i<n;i++){
+    const a=-Math.PI/2+(i+.5)*Math.PI*2/n;
+    S.push(e231Place(a,rx,ry,cx,cy,S,min));
+  }
+  if(typeof E224!=='undefined'){E224.lair=S;E224.e231=2;}
+  return S;
+}
+{if(typeof e224BuildLair==='function')e224BuildLair=e231BuildLair;
+  const _en=typeof e224Ensure==='function'?e224Ensure:null;
+  if(_en)e224Ensure=function(){const r=_en.apply(this,arguments);
+    try{if(!E224||E224.e231!==2)e231BuildLair();}catch(e){e231err(e);}return r;};}
+
+// shorten every grab/carry subtitle so it fits on iPhone; Jarl carry is just "Return to lair"
+function e231FixBanner(b){
+  if(!b)return b;
+  const t=String(b.text||''),s=String(b.sub||'');
+  if(/You grabbed Jarl James/i.test(t)||/Fly him back to your lair/i.test(s))b.sub='Return to lair';
+  else if(/Jarl James is knocked out/i.test(t)&&(/Grab him/i.test(s)||/fly him to your lair/i.test(s)))b.sub='Grab him. Return to lair.';
+  else if(/King William has Princess Elizabeth/i.test(t))b.sub='Grab her back!';
+  else if(/take the (light|dark) egg/i.test(s)||/take the Jarl/i.test(s))b.sub='Return to lair';
+  else if(/Mountains of Death/i.test(t))b.sub='Three flags fly on every mountain.';
+  return b;
+}
+{const _u=typeof update==='function'?update:null;
+  if(_u)update=function(){const r=_u.apply(this,arguments);try{if(G&&G.banner)e231FixBanner(G.banner);}catch(e){e231err(e);}return r;};
+  const _dh=typeof drawHUD==='function'?drawHUD:null;
+  if(_dh)drawHUD=function(){try{if(G&&G.banner)e231FixBanner(G.banner);}catch(e){e231err(e);}return _dh.apply(this,arguments);};}
+
+// short Mountains of Death banner + achievement line
+{const _tk=typeof m189Tick==='function'?m189Tick:null;
+  if(_tk)m189Tick=function(dt){const r=_tk.apply(this,arguments);
+    try{if(G&&G.banner&&/Mountains of Death/i.test(G.banner.text||''))G.banner.sub='Three flags fly on every mountain.';}catch(e){e231err(e);}
+    return r;};
+  const _ab=typeof achBuild==='function'?achBuild:null;
+  if(_ab)achBuild=function(){const L=_ab.apply(this,arguments);
+    try{for(const a of L){if(a&&a.id==='m189death'){a.how='40 around the lair, then 3 on every mountain.';
+        a.name=a.name||'Mountains of Death';}}}catch(e){e231err(e);}
+    return L;};if(typeof ACH!=='undefined')ACH.list=null;}

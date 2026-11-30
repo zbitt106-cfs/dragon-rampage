@@ -1807,3 +1807,14 @@ From castle level 26 on, every level has a prince, on every difficulty, in one-p
 Every named knight (hoard-raider champions and other named knights) and every prince carries a crossbow, stowed until they shoot, on every difficulty, in one-player and two-player games. King William fires a triple shot (three bolts in a small spread) every time; princes fire a double shot (two bolts, spread out); other named knights fire a single bolt. In two-player games they aim at the nearest dragon.
 
 Jarl James's longhouse can be destroyed by burning or smashing (stomp, tail, or claw), like other buildings. Jarl himself is never killed or eaten. When beaten he is knocked out for 30 seconds — that window is only to grab him. Once he is on a dragon's back he stays there until that dragon reaches its own lair, or until the dragon is defeated (he is then freed, with no ransom). If he wakes before he is grabbed, there is no ransom. He is brave and never retreats: he keeps fighting until he is knocked out. While a dragon carries him, all Vikings chase that dragon, per-dragon in two-player games. Bringing him to your own lair pays out all the Viking gold to the dragon who carried him, and awards his signature flag at the same moment: a green snake (a Viking serpent sigil) on a black background, placed by the same 40-at-the-lair then mountain FIFO rules. The on-screen carry prompt is just "Return to lair" (desktop and iPhone, both players in two-player games).
+
+
+## Batch 231: short carry and Death banners, lair-flag spacing, and clear crossbow shots
+
+Carry and grab subtitles are short enough to read on iPhone. Under "You grabbed Jarl James!" the line is just "Return to lair." Other grab and carry prompts are shortened the same way, in one-player and two-player games.
+
+Lair trophy flags still stand on the mound. Any flag that blocked the cave mouth, the pit and hoard, or the dragon's rest and landing spot is pushed out of the way, and flags keep a 40-pixel minimum spacing so they never bunch up and flicker. The same placement works on desktop and iPhone, after save and load, and in two-player games.
+
+The Mountains of Death banner subtitle is now "Three flags fly on every mountain," and the achievement line is "40 around the lair, then 3 on every mountain," so both stay readable on iPhone.
+
+Named knights and princes still fire their crossbows — King William a triple shot, princes a double — and the bolts are clearly visible mid-flight.
