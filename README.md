@@ -1765,3 +1765,9 @@ This batch also includes:
 On a long two-player run, especially around castle level 20, players could see two Princess Elizabeths in the same courtyard, and neither seemed pick-up-able. The pink "Princess Elizabeth's tower" had been left as decoration when she moved into the keep, but the game still sat her on that tower whenever it was a ruin or being rebuilt. After a siege you would see her there and also in the open keep. Grabbing only works at the keep, so the obvious one on "her tower" could not be picked up.
 
 The decorative pink tower no longer draws her, in ruin or while it is being rebuilt. She lives only in the keep. Once its stone roof is open, either dragon can grab her, in one-player and two-player games, including after going on to the next castle level and after save and load. Touch devices still play a two-player save as one player, as before.
+
+## Batch 215: princes and resource shipments are of the Eastern Empire
+
+Every prince now arrives as "Prince X of the Eastern Empire." The herald, the war-drums bar, and the toast all say so, on every difficulty, in one-player and two-player games, including after save and load. Their warships still sail in from the east edge of the map.
+
+King William's resource purchases — the gold cart that leaves the castle, the treasure ship, and the goods ship that comes back — are labeled as Eastern Empire shipments. Viking mercenary hiring is unchanged: those warships still come from Midgard, and the hire banner still says so.

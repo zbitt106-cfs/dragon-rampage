@@ -7649,3 +7649,67 @@ function e214err(e){if(!E214.err)E214.err=String(e&&e.stack||e);}
     catch(e){e214err(e);throw e;}
     finally{if(PR&&PR.state==='keep214')PR.state=st;}}
   return _d.apply(this,arguments);};}
+// ======================= queue 215: princes and resource buys are of/from the Eastern Empire =======================
+// Princes already arrive from the EAST map edge (queue 162 lanes). This batch makes every prince's title and
+// announcement read "Prince X of the Eastern Empire", and labels the king's RESOURCE purchases (gold carts,
+// treasure ships, return-goods trade ships) as Eastern Empire shipments. Viking mercenary hiring stays Midgard (206).
+// Marker: E215. Append-only.
+const E215={v:1,err:null,named:0,banners:0};
+function e215err(e){if(!E215.err)E215.err=String(e&&e.stack||e);}
+function pr215Title(n){
+  const raw=String(n||'Prince');
+  const m=/^Prince\s+(\S+)/.exec(raw);
+  const given=m?m[1]:'Prince';
+  return {name:`Prince ${given} of the Eastern Empire`,short:`Prince ${given}`,given};
+}
+function pr215FixCur(c){
+  if(!c||!c.name)return c;
+  try{
+    if(!/of the Eastern Empire/.test(c.name)){
+      const t=pr215Title(c.name);c.name=t.name;c.short=t.short;c.realm='Eastern Empire';E215.named++;
+    }else{c.realm=c.realm||'Eastern Empire';if(!c.short)c.short=c.name.replace(/\s+of the Eastern Empire$/,'');}
+  }catch(e){e215err(e);}
+  return c;
+}
+function e215Safe(s){return typeof s==='string'&&/hired Viking|Midgard|Jarl James/.test(s);}
+function e215Words(s){
+  if(typeof s!=='string'||!s||e215Safe(s))return s;
+  return s
+    .replace(/landing on the southern shore/gi,'arriving from the Eastern Empire')
+    .replace(/⚓ southern shore/g,'⚓ Eastern Empire')
+    .replace(/\bsouthern shore\b/gi,'Eastern Empire')
+    .replace(/A trade ship approaches with King William/g,'An Eastern Empire trade ship approaches with King William')
+    .replace(/A trade ship brings King William/g,'An Eastern Empire trade ship brings King William')
+    .replace(/Royal trade ship/g,'Eastern Empire trade ship')
+    .replace(/Royal gold cart/g,'Eastern Empire gold cart')
+    .replace(/sends (\d+) gold to the King's Quay/g,'sends $1 gold to the Eastern Empire')
+    .replace(/to the King's Quay/g,'to the Eastern Empire')
+    .replace(/⚓ Royal landing/g,'⚓ Eastern Empire landing')
+    .replace(/Royal landing/g,'Eastern Empire landing');
+}
+function e215Banner(b){
+  if(!b)return b;
+  try{
+    const blob=(b.text||'')+(b.sub||'')+(b.extra||'');
+    if(e215Safe(blob))return b;
+    const t0=b.text,s0=b.sub,e0=b.extra;
+    if(b.text)b.text=e215Words(b.text);
+    if(b.sub)b.sub=e215Words(b.sub);
+    if(b.extra)b.extra=e215Words(b.extra);
+    if(b.text!==t0||b.sub!==s0||b.extra!==e0)E215.banners++;
+  }catch(e){e215err(e);}
+  return b;
+}
+{const _pi=princeInfo;princeInfo=function(l){const r=_pi.apply(this,arguments);try{pr215FixCur(r);}catch(e){e215err(e);}return r;};}
+{const _h=princeHerald;princeHerald=function(){const r=_h.apply(this,arguments);try{if(PRN&&PRN.cur)pr215FixCur(PRN.cur);if(G&&G.banner)e215Banner(G.banner);}catch(e){e215err(e);}return r;};}
+{const _l=launchFleet;launchFleet=function(){try{if(PRN&&PRN.cur)pr215FixCur(PRN.cur);}catch(e){e215err(e);}
+  const r=_l.apply(this,arguments);try{if(G&&G.banner)e215Banner(G.banner);}catch(e){e215err(e);}return r;};}
+{const _s=typeof tb160Send==='function'?tb160Send:null;
+  if(_s)tb160Send=function(p){const r=_s.apply(this,arguments);try{if(G&&G.banner)e215Banner(G.banner);}catch(e){e215err(e);}return r;};}
+{const _t=typeof showToast==='function'?showToast:null;
+  if(_t)showToast=function(s){try{if(typeof s==='string')s=e215Words(s);}catch(e){e215err(e);}return _t.call(this,s);};}
+{const _x=typeof txt==='function'?txt:null;
+  if(_x)txt=function(s){try{if(typeof s==='string')arguments[0]=e215Words(s);}catch(e){e215err(e);}return _x.apply(this,arguments);};}
+{const _u=update;update=function(dt){const r=_u.apply(this,arguments);
+  try{if(typeof PRN!=='undefined'&&PRN.cur)pr215FixCur(PRN.cur);if(G&&G.banner)e215Banner(G.banner);}catch(e){e215err(e);}
+  return r;};}
