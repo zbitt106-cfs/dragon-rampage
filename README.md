@@ -1743,3 +1743,19 @@ The cache now stamps `used` and a per-frame generation before eviction, never ev
 In a two-player game the volcano's 8-second lava refill only counted down for one dragon. `updVolcano` ticked `D.lavaCD`, and `update()` pins `D` to the primary dragon (usually P1 if they are still up). Drinking and firing lava already ran per-dragon inside `updDragon`, so the other dragon could drink, but their cooldown never counted down. If the primary was down, the hole ran the other way.
 
 After the original refill tick, the game now also ticks `lavaCD` on every other live two-player dragon. One-player games are unchanged (`D` is the only dragon). Either dragon can drink, wait 8 seconds, and drink again, including when their clocks are staggered. The same numbers apply after save and load.
+
+## Batch 213: King William keeps the chase, and the bucket brigade charges with a firefighter axe
+
+In two-player games King William only charged once, then went home. He now keeps resetting and chases either dragon all over the human lands. If one dragon is carrying the princess, he always goes after that carrier; otherwise he hunts the nearest dragon.
+
+When the dragon leaves the human lands he waits at the closest border still inside the kingdom, tracking along the edge, and resumes the chase when the dragon comes back. Over the human-lands ocean he boards a royal ship, then leaves it again once the dragon is back on land. The same rules apply in one-player and two-player games.
+
+He has his three-bolt royal crossbow on every difficulty. It stays stowed (on his back) until he is aiming or shooting.
+
+If he knocks out the dragon carrying the princess, he carries her home to her tower (no gore). Either dragon can grab her back from him before he arrives; once he reaches the tower, she is home. In a one-player game that knock-out does not end the game. While he is chasing the carrier or escorting her home, he rallies every kingdom soldier he passes, and that rally never stops no matter how many times he has been knocked down.
+
+This batch also includes:
+
+- **219:** the P1/P2 labels at the top centre of the two-player screen are gone (desktop and iPhone). The name tags above each dragon stay.
+- **220:** the off-screen guide arrow points at princes and their armies, including a prince still at sea, the same way it already points at raiders. Each dragon's view in two-player games gets its own arrow.
+- **221:** once the kingdom takes up arms, bucket-brigade villagers toss water once, then throw the bucket itself, then charge swinging a visible red firefighter axe in melee. They aim at the nearest dragon in two-player games.

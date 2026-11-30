@@ -14835,6 +14835,269 @@ function lv212TickOther(dt){
     for(let i=0;i<2;i++){const d=TP.dr[i];if(d&&d!==D)d.lavaCD=Math.max(0,(d.lavaCD||0)-dt);}}
   catch(e){e212err(e);}}
 {const _uv=updVolcano;updVolcano=function(dt){const r=_uv.apply(this,arguments);try{lv212TickOther(dt);}catch(e){e212err(e);}return r;};}
+// ======================= queue 213: in 2P King William keeps resetting and chases either dragon all over the human lands; waits at the border; boards a royal ship over the oceans; crossbow on every difficulty, stowed until aiming/shooting =======================
+// Root cause: kaThreat, kaAtLair, kaRescue, kaStep and kaFollow all use global D. 2P update() pins D to the primary, so a charge ends
+// (kaAtLair / "only chases once") when P1 is at the lair even if P2 is still in the kingdom, and he never reacquires the other dragon.
+// After a mid-charge knock-out, KA.charged forced him home instead of resetting the chase while the target was still in the human lands.
+// 1P is unchanged except the intended new behaviors (border wait, royal ship, crossbow on easy/normal). Marker: E213.
+const E213={v:1,err:null};
+function e213err(e){if(!E213.err)E213.err=String(e&&e.stack||e);}
+const KA213_HUM=new Set(['farm','castle','forest','hills','lake','south','coast','eastwood','crags','march']);
+function ka213Human(x,y){
+  try{if(typeof inSea==='function'&&inSea(x,y))return false;if(typeof onIsle==='function'&&onIsle(x,y))return false;
+    return KA213_HUM.has(regionKey(x,y));}
+  catch(e){e213err(e);return false;}}
+function ka213HumOcean(x,y){
+  try{if(!(typeof inSea==='function'&&inSea(x,y)))return false;if(typeof onIsle==='function'&&onIsle(x,y))return false;
+    if(typeof inDeep==='function'&&inDeep(x,y))return false;
+    const tx=CASTLE.x,ty=CASTLE.y,dx=tx-x,dy=ty-y,d=Math.hypot(dx,dy)||1;
+    for(let s=30;s<=2600;s+=30){const px=x+dx/d*s,py=y+dy/d*s;
+      if(ka213Human(px,py))return true;if(!(typeof inSea==='function'&&inSea(px,py)))return ka213Human(px,py);}
+    return false;}
+  catch(e){e213err(e);return false;}}
+function ka213Border(x,y){
+  try{if(ka213Human(x,y))return{x,y};
+    const tx=CASTLE.x,ty=CASTLE.y,dx=tx-x,dy=ty-y,d=Math.hypot(dx,dy)||1;
+    let lo=0,hi=d,ok={x:tx,y:ty};
+    for(let i=0;i<20;i++){const mid=(lo+hi)/2,px=x+dx/d*mid,py=y+dy/d*mid;
+      if(ka213Human(px,py)){ok={x:px,y:py};hi=mid;}else lo=mid;}
+    return ok;}
+  catch(e){e213err(e);return{x:CASTLE.x,y:CASTLE.y};}}
+function ka213Shore(x,y,t){
+  try{
+    if(typeof inSea==='function'&&inSea(x,y)){
+      const tx=CASTLE.x,ty=CASTLE.y,dx=tx-x,dy=ty-y,d=Math.hypot(dx,dy)||1;
+      for(let s=20;s<=3600;s+=20){const px=x+dx/d*s,py=y+dy/d*s;if(ka213Human(px,py))return{x:px,y:py};}
+      return ka213Border(x,y);}
+    const tx=t?t.x:x+200,ty=t?t.y:y,dx=tx-x,dy=ty-y,d=Math.hypot(dx,dy)||1;
+    let last={x,y};
+    for(let s=20;s<=4200;s+=20){const px=x+dx/d*s,py=y+dy/d*s;
+      if(ka213Human(px,py))last={x:px,y:py};else if(typeof inSea==='function'&&inSea(px,py))return last;}
+    return last;}
+  catch(e){e213err(e);return{x:CASTLE.x,y:CASTLE.y};}}
+function ka213Ds(){try{if(typeof tdDs==='function')return tdDs();if(typeof TP!=='undefined'&&TP.on&&TP.dr){const a=[];for(let i=0;i<2;i++)if(typeof tpAlive==='function'?tpAlive(i):(TP.dr[i]&&TP.dr[i].hp>0))a.push(TP.dr[i]);if(a.length)return a;}}catch(e){e213err(e);}return D?[D]:[];}
+function ka213Dr(){
+  try{const k=KA.u||KING,ds=ka213Ds();let best=null,bd=Infinity,bestIn=null,bdIn=Infinity;
+    for(const d of ds){if(!d)continue;if(d.princess)return d;
+      const q=(d.x-(k?k.x:CASTLE.x))*(d.x-(k?k.x:CASTLE.x))+(d.y-(k?k.y:CASTLE.y))*(d.y-(k?k.y:CASTLE.y));
+      if(q<bd){bd=q;best=d;}if((ka213Human(d.x,d.y)||ka213HumOcean(d.x,d.y))&&q<bdIn){bdIn=q;bestIn=d;}}
+    return bestIn||best||D;}
+  catch(e){e213err(e);return D;}}
+function ka213With(fn){const t=ka213Dr(),D0=D;if(t&&t!==D)D=t;try{return fn();}finally{D=D0;}}
+function ka213LeaveShip(){
+  const s=KA.e213ship;KA.e213ship=null;if(!s)return;
+  try{s.kw213=0;const i=ships.indexOf(s);if(i>=0)ships.splice(i,1);}catch(e){e213err(e);}}
+function ka213Ship(dt,t,u){
+  let s=KA.e213ship;
+  if(!s||s.state==='sink'||ships.indexOf(s)<0){
+    const sh=ka213Shore(u.x,u.y,t);
+    if(d2(u.x,u.y,sh.x,sh.y)>36&&!(typeof inSea==='function'&&inSea(u.x,u.y))){
+      moveTo(u,sh.x,sh.y,KA_CFG.chargeSp,dt);u.face=t.x>u.x?1:-1;u.anim=(u.anim||0)+dt*5;return;}
+    const a=Math.atan2(t.y-sh.y,t.x-sh.x);let sx=sh.x+Math.cos(a)*90,sy=sh.y+Math.sin(a)*90;
+    if(!(typeof inSea==='function'&&inSea(sx,sy))){sx=sh.x+70*(t.x>sh.x?1:-1);sy=sh.y;if(!inSea(sx,sy)){sx=sh.x;sy=sh.y+70;}}
+    const R0=(typeof SHIPK!=='undefined'&&SHIPK.warship&&SHIPK.warship.r)||66;
+    s={kind:'warship',kw213:1,royal:1,x:sx,y:sy,ang:a,sp:100,hp:9999,maxHp:9999,r:R0,crew:0,fire:0,fireT:0,state:'sail',wp:null,cd:0,cd2:0,t:0,id:rnd(),bob:R(0,TAU)};
+    ships.push(s);KA.e213ship=s;float(u.x,u.y-90,'King William: "To the royal ship! After that beast!"','#ffe08a');}
+  const a=Math.atan2(t.y-s.y,t.x-s.x);
+  if(typeof angDiff==='function')s.ang+=angDiff(a,s.ang)*Math.min(1,2.5*dt);else s.ang=a;
+  const nx=s.x+Math.cos(s.ang)*s.sp*dt,ny=s.y+Math.sin(s.ang)*s.sp*dt;
+  if(inSea(nx,ny)&&!(typeof inDeep==='function'&&inDeep(nx,ny))){s.x=nx;s.y=ny;}
+  else{for(const da of[.5,-.5,1,-1,1.6,-1.6]){const a2=s.ang+da,x2=s.x+Math.cos(a2)*s.sp*dt,y2=s.y+Math.sin(a2)*s.sp*dt;
+    if(inSea(x2,y2)&&!(typeof inDeep==='function'&&inDeep(x2,y2))){s.x=x2;s.y=y2;s.ang=a2;break;}}}
+  s.bob+=dt;s.t+=dt;u.x=s.x;u.y=s.y;u.face=Math.cos(s.ang)>0?1:-1;u.anim=(u.anim||0)+dt*2;}
+function ka213DrawXb(u){
+  const f=u.face||1,k=1.35,x=u.x+f*9*k,y=u.y-(u.mounted?34:22)*k-8,aim=u.xbAim>0;
+  line(x-f*7*k,y+2,x+f*9*k,y-(aim?2:0),'#6a4020',3*k);line(x+f*7*k,y-7*k,x+f*7*k,y+6*k,'#3a2a1a',2*k);
+  line(x+f*7*k,y-7*k,x+f*1*k,y,'#ddd',1);line(x+f*7*k,y+6*k,x+f*1*k,y,'#ddd',1);if(aim)ell(x+f*10*k,y-1,2,2,'#ffe08a');}
+function kw213XbTick(dt){
+  if(typeof HM!=='undefined'&&HM.on&&HM.on())return;
+  const u=KA.u;if(!(u&&u.isKingArmor)||u.dead||u.inside||u.dizzy>0||scene!=='play'||!G||G.won||G.over)return;
+  if(!(KA.phase==='fight'||KA.phase==='charge'))return;
+  const t=ka213Dr();if(!t)return;
+  if(t.mode!=='air'&&!(t.alt>.3)){u.xbShow=0;u.xbAim=0;return;}
+  const X=HM.xb;if(u.xbT===undefined)u.xbT=R(1,2.5);u.xbT-=dt;if(u.xbAim>0)u.xbAim-=dt;
+  const dd=Math.hypot(t.x-u.x,t.y-u.y),pre=(typeof XB139!=='undefined'&&XB139.pre)||.35;
+  if(u.xbT<pre&&dd<=X.range&&dd>=X.min)u.xbShow=Math.max(u.xbShow||0,.12);
+  if(u.xbT>0||dd>X.range||dd<X.min)return;
+  const T=dd/X.sp,a=Math.atan2(t.y+(t.vy||0)*T*.5-u.y,t.x+(t.vx||0)*T*.5-u.x);
+  u.face=t.x>u.x?1:-1;u.xbAim=.35;u.xbShow=(typeof XB139!=='undefined'&&XB139.after)||.8;
+  u.xbT=R(X.cdW[0],X.cdW[1]);
+  for(let i=0;i<X.kingN;i++)hmXbFire(u,a+(i-(X.kingN-1)/2)*X.kingSpread,X.king);
+  HM.stats.xbKing=(HM.stats.xbKing||0)+1;
+  if(rnd()<.4)float(u.x,u.y-84,'Royal crossbow - three bolts!','#ffe08a');}
+{const _th=kaThreat;kaThreat=function(){if(G.over||G.won)return false;
+  try{for(const d of ka213Ds()){if(!d)continue;
+    if((d2(d.x,d.y,KA.hx,KA.hy)<KA_CFG.trigR&&d.alt<.6)||(d2(d.x,d.y,CASTLE.x,CASTLE.y)<KA_CFG.castleR&&(G.sinceDmg==null?99:G.sinceDmg)<2))return true;}
+    return false;}catch(e){e213err(e);return _th.apply(this,arguments);}};}
+{const _al=kaAtLair;kaAtLair=function(){return ka213With(()=>_al.apply(this,arguments));};}
+{const _rs=kaRescue;kaRescue=function(){return ka213With(()=>_rs.apply(this,arguments));};}
+{const _gh=kaGoHome;kaGoHome=function(msg){
+  try{if(!(G.over||G.won)){const t=ka213Dr();
+    if(t&&!kaAtLair()){if(ka213Human(t.x,t.y)||ka213HumOcean(t.x,t.y)){
+      if(KA.phase==='dizzy'){kaCharge(!!KA.rescue);return;}if(KA.phase==='charge'){KA.chT=0;return;}}
+      else if(KA.phase==='dizzy'||KA.phase==='charge'){KA.phase='charge';KA.e213mode=ka213HumOcean(t.x,t.y)?'ship':'border';return;}}}
+  }catch(e){e213err(e);}KA.e213mode=null;try{ka213LeaveShip();}catch(e){e213err(e);}return _gh.apply(this,arguments);};}
+{const _s=kaStep;kaStep=function(u,dt){
+  try{if(u&&u===KA.u&&KA.phase==='charge'&&!u.dizzy){const t=ka213Dr();
+    if(t){if(ka213HumOcean(t.x,t.y)){KA.e213mode='ship';ka213Ship(dt,t,u);KING.x=u.x;KING.y=u.y;return;}
+      if(!ka213Human(t.x,t.y)&&!kaAtLair()){if(KA.e213mode==='ship'){const sh=ka213Shore(u.x,u.y,t);u.x=sh.x;u.y=sh.y;ka213LeaveShip();}
+        KA.e213mode='border';const b=ka213Border(t.x,t.y);moveTo(u,b.x,b.y,KA_CFG.chargeSp,dt);u.face=t.x>u.x?1:-1;u.anim=(u.anim||0)+dt*5;KING.x=u.x;KING.y=u.y;return;}
+      if(KA.e213mode==='ship'){const sh=ka213Shore(u.x,u.y,t);u.x=sh.x;u.y=sh.y;ka213LeaveShip();}KA.e213mode=null;}}}
+  catch(e){e213err(e);}return ka213With(()=>_s.apply(this,arguments));};Object.assign(kaStep,_s);}
+{const _f=kaFollow;kaFollow=function(u,dt){
+  try{if(u&&(KA.e213mode==='ship'||KA.e213mode==='border')){const t=ka213Dr(),b=KA.e213mode==='ship'?ka213Shore((KA.u||u).x,(KA.u||u).y,t):ka213Border(t?t.x:u.x,t?t.y:u.y);
+    moveTo(u,b.x,b.y,KA_CFG.chargeSp,dt);u.anim=(u.anim||0)+dt*4;return true;}}
+  catch(e){e213err(e);}return ka213With(()=>_f.apply(this,arguments));};}
+{const _r=kaReset;kaReset=function(){try{ka213LeaveShip();}catch(e){e213err(e);}KA.e213mode=null;return _r.apply(this,arguments);};}
+{const _us=updShip;updShip=function(s,dt){if(s&&s.kw213){s.bob=(s.bob||0)+dt;s.t=(s.t||0)+dt;s.hp=s.maxHp;s.state='sail';return;}return _us.apply(this,arguments);};}
+{const _hs=typeof hurtShip==='function'?hurtShip:null;if(_hs)hurtShip=function(s){if(s&&s.kw213){s.hp=s.maxHp;s.state='sail';s.fire=0;return;}return _hs.apply(this,arguments);};}
+{const _ds=drawShip;drawShip=function(s){const r=_ds.apply(this,arguments);if(!(s&&s.kw213)||s.state==='sink')return r;
+  try{const x=s.x,y=s.y-8+Math.sin((s.bob||0)*1.6)*1.5;ctx.save();ctx.translate(x,y);ctx.rotate((s.ang||0)+Math.PI/2);
+    ctx.fillStyle='#ffd23a';ctx.beginPath();ctx.moveTo(0,-36);ctx.lineTo(16,-18);ctx.lineTo(0,-18);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#a8142a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-18);ctx.lineTo(0,-40);ctx.stroke();ctx.restore();
+    txt('Royal ship',x,y-52,11,'#ffe08a','center');}catch(e){e213err(e);}return r;};}
+{const _t=hmXbTick;hmXbTick=function(dt){return ka213With(()=>_t.apply(this,arguments));};}
+{const _u=update;update=function(dt){const r=_u.apply(this,arguments);
+  if(scene==='play'&&G&&!G.over)try{kw213XbTick(dt);}catch(e){e213err(e);}return r;};}
+{const _dk=drawKnight;drawKnight=function(u){const r=_dk.apply(this,arguments);
+  try{if(u&&u.isKingArmor&&u.xbShow>0&&!u.dead&&!(typeof HM!=='undefined'&&HM.on&&HM.on())&&!u.kb157)ka213DrawXb(u);}catch(e){e213err(e);}return r;};}
+E213.human=ka213Human;E213.ocean=ka213HumOcean;E213.border=ka213Border;E213.dr=ka213Dr;
+// ======================= queue 213 updates 5-10 + 219 + 220: carrier targeting, KO-rescue carry, steal-back, endless pass-by rally; hide 2P P1/P2 HUD tags; prince guide arrows like raids =======================
+// 213.5: in 2P always chase the princess-carrier, else the nearest live dragon (not merely the nearest still in the human lands).
+// 213.6-8: if the king KOs that carrier he carries her home to the keep (no gore; 1P is stunned, not slain). Either dragon can grab her back first; on arrival she is home.
+// 213.9-10: he rallies every kingdom soldier he passes while chasing the carrier and while escorting her, even after any number of knock-outs (retreat flags from an earlier unrally are cleared).
+// 219: remove the P1/P2 labels at the top centre of each 2P pane (world-side name tags on the dragons stay).
+// 220: the off-screen guide arrow points at a prince (and his fleet while they are still at sea) the same way it points at a raid. Marker: E219, E220.
+const E219={v:1},E220={v:1};
+function ka213KingSrc(src){return src==='bash'||src==='sword'||src==='kingxb'||(src==='arrow'&&KA.e213xbT&&G.t-KA.e213xbT<.25);}
+{const _d=ka213Dr;ka213Dr=function(){
+  try{const ds=ka213Ds();for(const d of ds)if(d&&d.princess)return d;
+    const k=KA.u||KING,kx=k?k.x:CASTLE.x,ky=k?k.y:CASTLE.y;let best=null,bd=Infinity;
+    for(const d of ds){if(!d)continue;const q=(d.x-kx)*(d.x-kx)+(d.y-ky)*(d.y-ky);if(q<bd){bd=q;best=d;}}
+    return best||D;}catch(e){e213err(e);return _d.apply(this,arguments);}};}
+function ka213RallyPass(){
+  try{if(!(KA.u&&(KA.phase==='charge'||KA.e213mode==='escort'||KA.e213carry)))return;
+    if(!(KA.e213carry||KA.e213mode==='escort'||(KA.phase==='charge'&&ka213Dr()&&ka213Dr().princess)))return;
+    const k=KA.u,R=KA_CFG.rallyK||500;let n=KA.rallied||0;
+    for(const u of units){if(!u||u.dead||u.gone||u.inside||u.isKingArmor||u.kaCh||u.siege||u.patrol||u.raid||u.escort||u.prince)continue;
+      if(!(u.type==='knight'||u.type==='archer')||u.post==='tower')continue;
+      if(d2(u.x,u.y,k.x,k.y)<R){u.kaCh=1;u.kaSlot=n++;u.kaPost=u.post||null;u.post=null;u.retreat=false;KA.e213rally=(KA.e213rally||0)+1;}}
+    KA.rallied=n;}catch(e){e213err(e);}}
+function ka213TakeFrom(d){
+  try{if(!d||!d.princess)return false;
+    d.princess=false;d.quip=null;d.quipT=0;
+    KA.e213carry=1;KA.e213mode='escort';KA.phase='charge';
+    PR.state='kingCarry';PR.x=KA.u?KA.u.x:d.x;PR.y=KA.u?KA.u.y:d.y;
+    const k=KA.u;if(k)float(k.x,k.y-90,'King William: "I have her! Back to the tower, men!"','#ffe08a');
+    G.banner={text:'King William has Princess Elizabeth!',sub:'He is carrying her home to her tower. Grab her back before he gets there!',t:3.5};
+    return true;}catch(e){e213err(e);return false;}}
+function ka213Deliver(){
+  try{if(!KA.e213carry)return;
+    const p=kaDoor();PR.state='tower';PR.x=KEEP_POS.x;PR.y=KEEP_POS.y-14;KA.e213carry=0;KA.e213mode=null;
+    float(p.x,p.y-110,'Princess Elizabeth is home in her tower!','#ffb0dc');
+    G.banner={text:'Princess Elizabeth is home!',sub:'King William has returned her to the keep',t:3};}catch(e){e213err(e);}}
+function ka213Steal(d){
+  try{if(!KA.e213carry||!d||d.princess)return false;
+    d.princess=true;d.quip=QUIPS&&QUIPS[0];d.quipT=3;PR.state='carried';KA.e213carry=0;KA.e213mode=null;KA.phase='charge';
+    float(d.x,d.y-90,'Eek! Put me down!','#ff9ad0');
+    if(KA.u)float(KA.u.x,KA.u.y-90,'King William: "Unhand my daughter, beast!"','#ffe08a');
+    return true;}catch(e){e213err(e);return false;}}
+function ka213NearKing(d){const k=KA.u;if(!k||!d)return false;const mx=d.x+Math.cos(d.ang||0)*60,my=d.y+Math.sin(d.ang||0)*60;
+  return d2(d.x,d.y,k.x,k.y)<120||d2(mx,my,k.x,k.y)<110;}
+{const _h=hurtDragon;hurtDragon=function(d,src){
+  try{if(G&&!G.over&&!G.won&&D&&D.princess&&typeof d==='number'&&d>0&&ka213KingSrc(src)){
+    const mul=G.dmgMul||1;if(D.hp-d*mul<=0){const two=typeof TP!=='undefined'&&TP.on&&typeof tpAlive==='function'&&((tpAlive(0)?1:0)+(tpAlive(1)?1:0))>=2;
+      ka213TakeFrom(D);
+      if(two)return _h.apply(this,arguments);
+      D.hp=Math.max(1,D.maxHp*(KA_CFG.wakeHp||.6)*.4);D.hurt=.45;D.mode='ground';D.alt=0;D.altT=0;D.vx=0;D.vy=0;
+      if(G.over){G.over=false;G.overT=0;}float(D.x,D.y-heightOf()-60,'King William knocks the dragon down!','#ffe08a');return;}}}
+  catch(e){e213err(e);}return _h.apply(this,arguments);};Object.assign(hurtDragon,_h);}
+{const _f=typeof hmXbFire==='function'?hmXbFire:null;if(_f)hmXbFire=function(u,a,dmg){const n=typeof projs!=='undefined'?projs.length:0,r=_f.apply(this,arguments);
+  try{if(u&&u.isKingArmor){KA.e213xbT=G.t;if(typeof projs!=='undefined')for(let i=n;i<projs.length;i++){projs[i].kw213=1;}}
+  }catch(e){e213err(e);}return r;};}
+{const _s=kaStep;kaStep=function(u,dt){
+  try{if(u&&u===KA.u&&KA.e213carry&&KA.e213mode==='escort'&&!u.dizzy){
+    ka213RallyPass();const p=kaDoor();PR.x=u.x;PR.y=u.y;
+    if(moveTo(u,p.x,p.y+4,KA_CFG.chargeSp,dt)||dist(u,p)<16){ka213Deliver();KA.phase='return';if(KA.u)float(KA.u.x,KA.u.y-90,'King William: "Safe at last, my dear."','#ffe08a');}
+    else{u.face=p.x>u.x?1:-1;u.anim=(u.anim||0)+dt*5;KING.x=u.x;KING.y=u.y;}return;}}
+  catch(e){e213err(e);}
+  const r=_s.apply(this,arguments);try{ka213RallyPass();}catch(e){e213err(e);}return r;};Object.assign(kaStep,_s);}
+{const _f=kaFollow;kaFollow=function(u,dt){
+  try{if(u&&KA.e213mode==='escort'&&KA.u){const k=KA.u,p=kaDoor(),a=Math.atan2(p.y-k.y,p.x-k.x),row=1+(u.kaSlot>>2),col=(u.kaSlot&3)-1.5,
+    bx=k.x-Math.cos(a)*(46*row)-Math.sin(a)*(col*38),by=k.y-Math.sin(a)*(46*row)+Math.cos(a)*(col*38);
+    moveTo(u,bx,by,KA_CFG.chargeSp,dt);u.anim=(u.anim||0)+dt*4;u.retreat=false;return true;}}
+  catch(e){e213err(e);}return _f.apply(this,arguments);};}
+{const _g=tryGrab;tryGrab=function(){
+  try{if(KA.e213carry&&!D.princess&&ka213NearKing(D)&&G&&scene==='play'&&!G.over&&!G.won){if(ka213Steal(D))return true;}}
+  catch(e){e213err(e);}return _g.apply(this,arguments);};}
+{const _r=typeof tdGrabReady==='function'?tdGrabReady:null;if(_r)tdGrabReady=function(){try{if(KA.e213carry&&!D.princess&&ka213NearKing(D))return true;}catch(e){e213err(e);}return _r.apply(this,arguments);};}
+{const _r=kaReset;kaReset=function(){try{if(KA.e213carry&&PR.state==='kingCarry'){PR.state='tower';PR.x=KEEP_POS.x;PR.y=KEEP_POS.y-14;}KA.e213carry=0;if(KA.e213mode==='escort')KA.e213mode=null;}catch(e){e213err(e);}return _r.apply(this,arguments);};}
+{const _dk=drawKnight;drawKnight=function(u){const r=_dk.apply(this,arguments);
+  try{if(u&&u===KA.u&&KA.e213carry&&typeof drawPrincess==='function')drawPrincess(u.x+(u.face||1)*12,u.y-30,true,false);}catch(e){e213err(e);}return r;};}
+{const _tg=tpHudTag;tpHudTag=function(){E219.hid=(E219.hid||0)+1;return;};}
+{const _t=ar142Targets;ar142Targets=function(){const T=_t.apply(this,arguments);
+  try{const c=typeof PRN!=='undefined'&&PRN.cur;
+    if(c&&!c.done&&c.phase&&c.phase!=='pre'&&c.phase!=='over'&&!T.some(t=>t.k==='prince')){
+      let x,y;if(c.boss&&!c.boss.dead){x=c.boss.x;y=c.boss.y;}
+      else{const s=(c.fleet||[]).find(o=>o&&o.state!=='sink')||(c.fleet||[])[0];if(s){x=s.x;y=s.y;}else if(c.land){x=c.land.x;y=c.land.y;}}
+      if(x!=null)T.push({k:'prince',x,y,col:'#f0d050',edge:c.col||'#a01818',lab:'PRINCE'});E220.n=(E220.n||0)+1;}}
+  catch(e){e213err(e);}return T;};}
+
+// 213u: a king-KO of the princess-carrier is never a game over — 2P falls that one dragon if the other still lives; 1P is only knocked down.
+function ka213OtherLive(d){try{if(typeof TP==='undefined'||!TP.on||!TP.dr)return false;for(let i=0;i<2;i++)if(TP.dr[i]&&TP.dr[i]!==d&&(typeof tpAlive==='function'?tpAlive(i):TP.down[i]<=0&&TP.dr[i].hp>0))return true;}catch(e){e213err(e);}return false;}
+{const _h=hurtDragon;hurtDragon=function(d,src){const r=_h.apply(this,arguments);
+  try{if(KA.e213carry&&G&&G.over){if(ka213OtherLive(D)){G.over=false;G.overT=0;G.starved=false;}
+    else{G.over=false;G.overT=0;G.starved=false;if(D&&D.hp<=0){D.hp=Math.max(1,D.maxHp*(KA_CFG.wakeHp||.6)*.4);D.mode='ground';D.alt=0;D.altT=0;D.vx=0;D.vy=0;D.hurt=.45;}}}}
+  catch(e){e213err(e);}return r;};Object.assign(hurtDragon,_h);}
+// ======================= queue 221: bucket-brigade villagers toss water once, throw the bucket, then charge with a red firefighter axe =======================
+// Root: militia bucket-fighters (kmRole water -> arm 'bucket') only throw, and every 3rd throw is a bucket, with no melee (reach 0).
+// Now each one: ONE water splash, then throws the bucket itself, then charges swinging a visible red firefighter axe and does not throw again.
+// 1P and 2P (aim/charge at the nearest live dragon). Family-friendly. Marker: E221.
+const E221={v:1,err:null,water:0,bucket:0,axe:0};
+function e221err(e){if(!E221.err)E221.err=String(e&&e.stack||e);}
+const BB221={reach:54,dmg:1.8,cd:1.6,spd:58};
+function bb221Tgt(u){
+  try{if(typeof tdDs==='function'){const a=tdDs();let b=null,bd=Infinity;
+    for(const d of a){if(!d)continue;const q=(d.x-u.x)*(d.x-u.x)+(d.y-u.y)*(d.y-u.y);if(q<bd){bd=q;b=d;}}if(b)return b;}}
+  catch(e){e221err(e);}return D;}
+function bb221With(u,fn){const t=bb221Tgt(u),D0=D;if(t&&t!==D)D=t;try{return fn();}finally{D=D0;}}
+{const _t=kmThrow;kmThrow=function(u,W){
+  if(!(u&&u.arm==='bucket'))return _t.apply(this,arguments);
+  if(u.bbAxe)return;
+  return bb221With(u,()=>{
+    const first=!(u.nThrow>0);u.nThrow=(u.nThrow||0)+1;const pk=first?'water':'bucket';
+    const dd=dist(u,D);u.throwT=(W&&W.tcd||2.4)*R(.9,1.2);u.throwA=.35;
+    const sp=pk==='water'?260:320,T=dd/sp,px=D.x+(D.vx||0)*T*.5,py=D.y+(D.vy||0)*T*.5,a=Math.atan2(py-u.y,px-u.x);
+    kmProjs.push({kind:pk,x:u.x,y:u.y,z:12,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,tz:heightOf()+10,life:T+.3,spin:0,dmg:pk==='bucket'?.9:(W&&W.tdmg)||.6});
+    if(first)E221.water++;else{u.bbAxe=1;E221.bucket++;if(rnd()<.6)float(u.x,u.y-28,'The bucket! Then the axe!','#fdd');}
+  });};
+}
+{const _a=kmAttack;kmAttack=function(u,dt,W){
+  if(u&&u.arm==='bucket'&&u.bbAxe)return bb221With(u,()=>{const WW={reach:BB221.reach,dmg:BB221.dmg,cd:BB221.cd,thr:0};
+    const dd=dist(u,D),low=D.alt<.55;if(WW.reach&&low&&D.alt<(typeof DR!=='undefined'&&DR.hitAltSword||.45)&&dd<WW.reach&&(u.atk||0)<=0){kmSwing(u,WW);E221.axe++;if(rnd()<.4)float(D.x+R(-20,20),D.y-heightOf()-64,'Firefighter axe!','#ff6a4a');return;}
+  });
+  if(u&&u.arm==='bucket')return bb221With(u,()=>_a.apply(this,arguments));
+  return _a.apply(this,arguments);};}
+{const _s=kmSwing;kmSwing=function(u,W){if(u&&u.arm==='bucket'&&u.bbAxe&&W)W={reach:BB221.reach,dmg:BB221.dmg,cd:BB221.cd,thr:0};return _s.call(this,u,W);};}
+{const _sf=kmSideFight;kmSideFight=function(u,dt){
+  if(u&&u.arm==='bucket'&&u.bbAxe&&G&&G.milOn&&!G.over&&!u.inside)return bb221With(u,()=>{
+    const P=kmPost(u);u.post=P;kmTick(u,dt);const t=D,dd=dist(u,t);if(!t)return false;
+    u.face=t.x>u.x?1:-1;u.engaged=true;const low=t.alt<.55;
+    if(dd>BB221.reach*.8){kmMove(u,t.x,t.y,dd>280?BB221.spd+6:BB221.spd,dt);u.anim=(u.anim||0)+dt*9;}
+    kmAttack(u,dt,KM_W.bucket);return true;});
+  if(u&&u.arm==='bucket')return bb221With(u,()=>_sf.apply(this,arguments));
+  return _sf.apply(this,arguments);};}
+{const _v=updVillager;updVillager=function(u,dt){
+  if(u&&u.arm==='bucket'&&G&&G.milOn&&!u.inside&&!u.dead){const fight=kmSideFight(u,dt);if(fight||u.bbAxe)return;}
+  return _v.apply(this,arguments);};}
+{const _d=kmDrawTool;kmDrawTool=function(u,x,y,f,bob){
+  if(u&&u.arm==='bucket'){
+    const hy=y-10+(bob||0),st=u.poke>0?6:0;
+    if(u.bbAxe){line(x-f*2,y-3,x+f*(8+st),hy-8,'#6b4a26',1.7);poly([x+f*(8+st),hy-9,x+f*(13+st),hy-13,x+f*(14+st),hy-7,x+f*(9+st),hy-5],'#c42222');ell(x+f*(9+st),hy-8,1.1,1.1,'#ffd27a');return;}
+    // axe on the back while they still have the bucket
+    line(x-f*6,y-12,x-f*6,y-2,'#6b4a26',1.3);poly([x-f*6,y-13,x-f*9,y-16,x-f*9,y-10],'#c42222');
+    return _d.apply(this,arguments);}
+  return _d.apply(this,arguments);};}
 function drawWorld(){
   const z=cam.z;ctx.setTransform(DPR*z,0,0,DPR*z,DPR*(VW/2-cam.x*z),DPR*(VH/2-cam.y*z));
   if(G.shake>0){ctx.translate(R(-G.shake,G.shake),R(-G.shake,G.shake));}
