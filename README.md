@@ -1771,3 +1771,11 @@ The decorative pink tower no longer draws her, in ruin or while it is being rebu
 Every prince now arrives as "Prince X of the Eastern Empire." The herald, the war-drums bar, and the toast all say so, on every difficulty, in one-player and two-player games, including after save and load. Their warships still sail in from the east edge of the map.
 
 King William's resource purchases — the gold cart that leaves the castle, the treasure ship, and the goods ship that comes back — are labeled as Eastern Empire shipments. Viking mercenary hiring is unchanged: those warships still come from Midgard, and the hire banner still says so.
+
+## Batch 216 + 222: animal sigils, flags on the mountains, and a million-gold hoard
+
+Trophy-flag crests are now mostly animals (wolf, lion, bear, stag, eagle, boar, owl, horse), with some nature symbols (tree, oak leaf, sun, mountain) and some weapons (crossed swords, axe, shield, hammer). Faction colours stay the same, and old saves still draw a proper symbol.
+
+Defeated-enemy banners no longer pile up in a tight ring at the lair, where they used to overlap. Every trophy flag is planted on the northern mountains among the gold, nearest to the lair first, one per mountain sector, never covering another flag. When banners fly in all 24 sectors, you unlock the Mountains of Death achievement (once per save, including in two-player games).
+
+Mountains of Gold — full gold coverage of every northern mountain — now takes 1,000,000 banked gold, and the spill grows from the full lair pile up to that cap. A save that already earned the old 25,000-gold achievement keeps it. The same spread and the non-overlapping flags work after save and load, and on levels past 25.

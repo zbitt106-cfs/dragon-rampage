@@ -7713,3 +7713,76 @@ function e215Banner(b){
 {const _u=update;update=function(dt){const r=_u.apply(this,arguments);
   try{if(typeof PRN!=='undefined'&&PRN.cur)pr215FixCur(PRN.cur);if(G&&G.banner)e215Banner(G.banner);}catch(e){e215err(e);}
   return r;};}
+// ======================= queue 216 + 222: animal/nature/weapon flag sigils; flags spread across the mountains; 1M gold =======================
+// 216: crest art is mostly animals, plus nature and weapons (readable at iPhone size). Old crest names alias to the new set so
+//      existing saves still draw a proper symbol (lion was already named but used to fall through to a plain disc).
+// 216 update 2-4: EVERY trophy flag is planted on the northern mountains with the gold-spill sites (nearest to the lair first,
+//      one per sector then a 2nd and 3rd), never overlapping. Mountains of Death when all 24 sectors have a flag (24 banners).
+// 222: Mountains of Gold (full spill) requires 1,000,000 banked gold; the log coverage curve is stretched to that cap.
+//      A save that already earned the 25,000-gold achievement keeps it. Marker: E216. Append-only.
+const E216={v:1,err:null,alias:{star:'wolf',moon:'owl',crown:'stag',bolt:'swords',rose:'oakleaf'}};
+function e216err(e){if(!E216.err)E216.err=String(e&&e.stack||e);}
+function e216Crest(c){return E216.alias[c]||c||'wolf';}
+const E216_ANIM=['wolf','bear','eagle','stag','lion','boar','owl','horse'];
+const E216_NAT=['tree','oakleaf','sun','mountain'];
+const E216_WEP=['swords','axe','spear','shield','hammer'];
+const E216_ALL=E216_ANIM.concat(E216_NAT,E216_WEP);
+try{
+  const p216=[['#1f3f9a','#ffd23a','wolf'],['#8a1420','#ffd23a','lion'],['#1d6a3a','#f4f4f4','tree'],['#5a2a8a','#ffe08a','stag'],
+    ['#0f5f78','#f4f4f4','eagle'],['#a8461a','#ffe08a','sun'],['#2a2a34','#ffd23a','swords'],['#b81e6e','#f4f4f4','boar']];
+  const r216=[['#c8282e','#ffd23a','bear'],['#2a4fb8','#f4f4f4','horse'],['#2f8f3a','#ffd23a','oakleaf'],['#7a2fa0','#ffe08a','mountain'],
+    ['#d86a12','#1a1a1a','axe'],['#16807e','#f4f4f4','owl'],['#b81e6e','#ffe08a','shield'],['#30343c','#e83a2a','hammer']];
+  if(typeof PRINCE_COLS!=='undefined'){PRINCE_COLS.length=0;p216.forEach(c=>PRINCE_COLS.push(c));}
+  if(typeof RAID_COLS!=='undefined'){RAID_COLS.length=0;r216.forEach(c=>RAID_COLS.push(c));}
+}catch(e){e216err(e);}
+{const _d=drawCrest;drawCrest=function(x,y,s,c,col){
+  c=e216Crest(c);
+  try{
+    ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.fillStyle=col;ctx.strokeStyle=col;ctx.lineJoin='round';ctx.lineCap='round';
+    const P=pts=>{ctx.beginPath();ctx.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)ctx.lineTo(pts[i],pts[i+1]);ctx.closePath();ctx.fill();};
+    if(c==='wolf'){P([-1.2,-1.2,-2.4,-2.8,-2.8,-.4,-2.2,2.2,2.2,2.2,2.8,-.2,2.4,-2.6,1.2,-1.2,0,-2.4]);ell(-.9,-.1,.45,.45,'#1a1208');ell(.9,-.1,.45,.45,'#1a1208');}
+    else if(c==='bear'){P([-2.6,.4,-2.4,-2.2,-1.2,-2.6,-.8,-1.2,.8,-1.2,1.2,-2.6,2.4,-2.2,2.6,.4,1.6,2.4,-1.6,2.4]);ell(-1,-.2,.5,.5,'#1a1208');ell(1,-.2,.5,.5,'#1a1208');}
+    else if(c==='eagle'){P([-3.2,.6,-1.6,-1.4,0,-2.8,1.6,-1.4,3.2,.6,1.2,.2,0,-.6,-1.2,.2]);P([-.3,-.2,.2,-2.2,1.1,-.8]);}
+    else if(c==='stag'){P([-1.6,2.2,0,.6,1.6,2.2,1.8,.2,.6,-1.2,0,-2, -.6,-1.2,-1.8,.2]);ctx.beginPath();ctx.moveTo(-.5,-1.4);ctx.lineTo(-2.6,-2.8);ctx.lineTo(-1.6,-2.9);ctx.lineTo(-.2,-1.6);ctx.moveTo(.5,-1.4);ctx.lineTo(2.6,-2.8);ctx.lineTo(1.6,-2.9);ctx.lineTo(.2,-1.6);ctx.lineWidth=.7;ctx.stroke();}
+    else if(c==='lion'){P([-2.8,0,-2.2,-2,-.8,-2.6,.8,-2.6,2.2,-2,2.8,0,1.8,2.2,-1.8,2.2]);ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?3.1:3.7;ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr);}ctx.closePath();ctx.globalAlpha=.55;ctx.stroke();ctx.globalAlpha=1;ell(-.8,-.2,.4,.4,'#1a1208');ell(.8,-.2,.4,.4,'#1a1208');}
+    else if(c==='boar'){P([-2.6,1.2,-2.4,-1.2,-.6,-2.2,1.6,-1.6,2.8,-.2,2.6,1.2,1,2.2,-1.4,2.2]);P([2.4,-.4,3.4,-.8,2.6,.4]);ell(-.6,-.2,.4,.4,'#1a1208');}
+    else if(c==='owl'){ell(0,.2,2.3,2.6,col);ell(-1,-.4,1.1,1.2,col);ell(1,-.4,1.1,1.2,col);ell(-1,-.4,.55,.55,'#1a1208');ell(1,-.4,.55,.55,'#1a1208');P([-.4,1.2,0,2.2,.4,1.2]);}
+    else if(c==='horse'){P([-2.8,1.6,-1.6,-.4,-.6,-2.4,.8,-2.8,1.6,-1.2,2.6,-1.6,2.2,.2,.6,1, -.4,2.4,-2.2,2.4]);ell(-.2,-1.6,.35,.35,'#1a1208');}
+    else if(c==='tree'){P([0,-3.1,2.6,1.1,.6,1.1,.6,3,-.6,3,-.6,1.1,-2.6,1.1]);}
+    else if(c==='oakleaf'){P([0,-3,1.6,-2.2,2.6,-.6,2.2,1.4,.6,2.8,0,2, -.6,2.8,-2.2,1.4,-2.6,-.6,-1.6,-2.2]);ctx.beginPath();ctx.moveTo(0,-2.4);ctx.lineTo(0,2.8);ctx.lineWidth=.6;ctx.stroke();}
+    else if(c==='sun'){ctx.beginPath();ctx.arc(0,0,2.1,0,TAU);ctx.fill();ctx.lineWidth=.7;for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(Math.cos(a)*2.5,Math.sin(a)*2.5);ctx.lineTo(Math.cos(a)*3.5,Math.sin(a)*3.5);ctx.stroke();}}
+    else if(c==='mountain'){P([-3.2,2.2,-1.4,-2.2,0,.2,1.2,-1.6,3.2,2.2]);P([-1.4,-2.2,-.6,-.6,0,-1.4,.4,-.2]);}
+    else if(c==='swords'){ctx.save();ctx.rotate(-.5);rect(-.4,-2.8,.8,4.6,col);P([-.9,1.8,.9,1.8,.9,2.4,-.9,2.4]);ctx.restore();ctx.save();ctx.rotate(.5);rect(-.4,-2.8,.8,4.6,col);P([-.9,1.8,.9,1.8,.9,2.4,-.9,2.4]);ctx.restore();}
+    else if(c==='axe'){rect(-.35,-2.6,.7,5,col);ctx.beginPath();ctx.moveTo(.3,-2.2);ctx.lineTo(2.6,-2.6);ctx.lineTo(2.6,-.2);ctx.lineTo(.3,-.6);ctx.closePath();ctx.fill();}
+    else if(c==='spear'){rect(-.28,-1.6,.56,4.4,col);P([0,-3.2,1.1,-1.4,-1.1,-1.4]);}
+    else if(c==='shield'){ctx.beginPath();ctx.moveTo(0,-2.8);ctx.lineTo(2.4,-1.6);ctx.lineTo(2.2,1.2);ctx.lineTo(0,2.8);ctx.lineTo(-2.2,1.2);ctx.lineTo(-2.4,-1.6);ctx.closePath();ctx.fill();ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=.4;ctx.stroke();}
+    else if(c==='hammer'){rect(-.35,-.4,.7,3.2,col);rect(-2.2,-2.6,4.4,2.2,col);}
+    else{ctx.beginPath();ctx.arc(0,0,2.4,0,TAU);ctx.fill();}
+    ctx.restore();
+  }catch(e){ctx.restore();e216err(e);try{_d.call(this,x,y,s,c,col);}catch(e2){}}
+};}
+
+// 222: full gold coverage at 1,000,000. Do not revoke a save that already earned Mountains of Gold.
+M189.GF=1000000;
+// 216: every banner flies on the mountains (no tight overlapping lair rings). Death when all 24 sectors have a flag.
+M189.LAIR=0;
+M189.NEED=M189.COLS;
+m189FlagCount=function(){return Math.max(0,Math.min(TROPHIES.length,M189.flagSites?M189.flagSites.length:M189.COLS*M189.PER));};
+m189Sectors=function(){if(!M189.flagSites)return Math.max(0,Math.min(M189.COLS,TROPHIES.length));const k=new Set();
+  for(let i=0;i<TROPHIES.length;i++){const sp=M189.flagSites[i];if(sp)k.add(sp.col.c);}return k.size;};
+m189SyncFlags=function(){if(!M189.sites)return;M189.tro=TROPHIES;M189.trn=TROPHIES.length;for(const t of M189.sites)t.o.fl189=null;
+  TROPHIES.forEach((f,i)=>{const sp=M189.flagSites[i];if(!sp){f.m189=2;f.x=f.mx=-1e6;f.y=f.my=-1e6;return;}
+    const t=sp.t,o=t.o,x=t.pk?o.x-(o.w||20)*.18:o.x-14,y=t.pk?o.y+10:o.y+6;f.m189=1;f.x=f.mx=x;f.y=f.my=y;f.a=Math.PI/2;f.col189=sp.col.c;(o.fl189||(o.fl189=[])).push(f);});};
+{const _ts=trophySlot;trophySlot=function(i){try{if(typeof m189Ensure==='function')m189Ensure();
+    const sp=M189.flagSites&&M189.flagSites[i];if(sp){const t=sp.t,o=t.o;return{x:t.pk?o.x-(o.w||20)*.18:o.x-14,y:t.pk?o.y+10:o.y+6,a:Math.PI/2};}
+  }catch(e){e216err(e);}return _ts.apply(this,arguments);};}
+{const _pt=plantTrophy;plantTrophy=function(r){try{if(typeof m189Ensure==='function')m189Ensure();}catch(e){e216err(e);}
+  const n0=TROPHIES.length,res=_pt.apply(this,arguments);
+  try{if(TROPHIES.length>n0){m189SyncFlags();if(TROPHIES[TROPHIES.length-1]&&TROPHIES[TROPHIES.length-1].m189===1)
+    setTimeout(()=>showToast(`🚩 ${r.short}'s banner flies over the northern mountains among your gold`),1700);}
+  }catch(e){e216err(e);}return res;};}
+{const _ab=achBuild;achBuild=function(){const L=_ab.apply(this,arguments);
+  try{for(const a of L){
+    if(a.id==='m189gold'){a.how=`Bank ${M189.GF.toLocaleString('en-US')} gold: your hoard spills over the lair and gilds ALL the northern mountains`;a.prog=()=>[Math.round(m189F(achG('stash'))*100),100];}
+    if(a.id==='m189death'){a.how=`Win ${M189.NEED} trophy banners from beaten champions and princes: they spread across the lair mountains, never overlapping, and fly over ALL the northern peaks`;a.prog=()=>[Math.min(TROPHIES.length,M189.NEED),M189.NEED];}
+  }}catch(e){e216err(e);}return L;};if(typeof ACH!=='undefined'&&ACH.list)ACH.list=null;}
