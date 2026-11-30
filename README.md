@@ -1788,3 +1788,9 @@ After Jarl James is knocked out dizzy, either dragon can grab him and carry him 
 He can never be eaten or killed. If the dragon falls (or you load a save mid-carry), he hurries back to Midgard, and the gold stays in his hoard until you deliver him. The same rules work in one-player and two-player games: either dragon can grab him, carry him, and deliver him.
 
 The Viking hoard now compounds every castle level and carries over instead of resetting, and it is saved with the game. A fresh new game starts him at home in his longhouse with a new starting hoard.
+
+## Batch 225: Viking warships stay on the water
+
+Viking warships — hired mercenaries sailing from Midgard, and raiding fleets — only ever sail on water, in one-player and two-player games. If a path or chase would have aimed them at a dragon standing on land, they now head for the nearest water instead. A ship that somehow finds itself on land is snapped back into the sea or the lake.
+
+Hired Midgard ships still leave the north-coast harbor and pass Jörmungandr's wall, then follow a water route (along the sea and the river) to their lake or coastal post, instead of cutting across the land.

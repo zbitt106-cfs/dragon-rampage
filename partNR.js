@@ -7903,3 +7903,167 @@ function e218Deliver(d){
 {const _tl=typeof svToLair==='function'?svToLair:null;
   if(_tl)svToLair=function(){const r=_tl.apply(this,arguments);try{e218ClearAll();}catch(e){}return r;};}
 {const _ng=newGame;newGame=function(){const r=_ng.apply(this,arguments);try{e218ClearAll();}catch(e){}return r;};}
+// ======================= queue 225: Viking warships stay on water in 1P and 2P =======================
+// Root cause: paths and chase goals can point at a dragon (or a Midgard-route dest) on land — vkBody
+// treats land as "sea", so vkPath / the 206 wall shortcut may drop land waypoints. In 2P, group AI uses
+// only the primary D/P1, while updVkShip/updVkLong are retargeted at the nearest dragon (often P2 inland).
+// Longships then row at that dragon with no vkShipOK check. And updVkShip only evades a land step when
+// the hull is still in the water, so once a ship is on land it keeps sailing there.
+// Fix: every Viking warship and longship step, goal and Midgard route stays on water; 2P seeks the nearest
+// dragon only via water; a ship found on land is snapped back. Marker: E225. Append-only.
+const E225={v:1,err:null,fix:0,snap:0};
+function e225err(e){if(!E225.err)E225.err=String(e&&e.stack||e);}
+function e225NearDr(x,y){
+  let best=(typeof D!=='undefined')?D:null,bd=best?Math.hypot(best.x-x,best.y-y):1e9;
+  try{if(typeof TP!=='undefined'&&TP&&TP.on&&TP.dr){for(const d of TP.dr){if(!d||(typeof tpAlive==='function'&&!tpAlive(TP.dr.indexOf(d))))continue;const dd=Math.hypot(d.x-x,d.y-y);if(dd<bd){bd=dd;best=d;}}}}catch(e){}
+  return best;
+}
+function e225Wet(s,x,y){
+  if(!s)return false;
+  try{if(typeof vkShipOK==='function')return !!vkShipOK(s,x,y);}catch(e){e225err(e);}
+  try{
+    const g=typeof vkG==='function'?vkG(s.vkg):null;
+    if(g&&g.role!=='sea'&&s.kind==='vkwar')return typeof inLake0==='function'&&inLake0(x,y)&&d2(x,y,LAKE.x,LAKE.y)<LAKE.rx;
+    return typeof inSea==='function'&&inSea(x,y)&&!(typeof vkFant==='function'&&vkFant(x,y));
+  }catch(e){e225err(e);return false;}
+}
+function e225NearWet(s,x,y){
+  if(e225Wet(s,x,y))return{x,y};
+  const a0=(s&&s.ang)||0;
+  for(const r of[24,48,80,140,220,340,520,800,1200]){
+    for(let k=0;k<20;k++){const a=a0+k*Math.PI/10,nx=x+Math.cos(a)*r,ny=y+Math.sin(a)*r*.85;if(e225Wet(s,nx,ny))return{x:nx,y:ny};}
+  }
+  return null;
+}
+function e225GoalWet(s,t){if(!t||t.x==null)return t;if(e225Wet(s,t.x,t.y))return t;return e225NearWet(s,t.x,t.y)||t;}
+function e225FixPath(s){
+  if(!s||!s.path||!s.path.length)return;
+  const P=[];for(const p of s.path){if(!p)continue;const q=e225GoalWet(s,p);if(q&&(P.length===0||d2(P[P.length-1].x,P[P.length-1].y,q.x,q.y)>8))P.push(q);}
+  s.path=P;
+}
+function e225Clamp(s,ox,oy){
+  if(!s||s.state==='sink'||s.gone)return;
+  if(e225Wet(s,s.x,s.y))return;
+  const p=e225NearWet(s,s.x,s.y)||(ox!=null&&e225Wet(s,ox,oy)?{x:ox,y:oy}:e225NearWet(s,ox,oy));
+  if(p){s.x=p.x;s.y=p.y;E225.fix++;if(!(ox!=null&&e225Wet(s,ox,oy)))E225.snap++;}
+  else if(ox!=null&&e225Wet(s,ox,oy)){s.x=ox;s.y=oy;E225.fix++;}
+}
+
+{const _s=typeof updVkShip==='function'?updVkShip:null;
+  if(_s)updVkShip=function(s,dt){const x=s&&s.x,y=s&&s.y;const r=_s.apply(this,arguments);
+    try{if(s){if(s.goal)s.goal=e225GoalWet(s,s.goal);e225FixPath(s);if(s.tx!=null){const p=e225GoalWet(s,{x:s.tx,y:s.ty});s.tx=p.x;s.ty=p.y;}e225Clamp(s,x,y);}}catch(e){e225err(e);}
+    return r;};}
+{const _l=typeof updVkLong==='function'?updVkLong:null;
+  if(_l)updVkLong=function(s,dt){
+    try{if(s&&s.tx!=null){const p=e225GoalWet(s,{x:s.tx,y:s.ty});s.tx=p.x;s.ty=p.y;}}catch(e){e225err(e);}
+    const x=s&&s.x,y=s&&s.y;const r=_l.apply(this,arguments);
+    try{if(s){if(s.tx!=null){const p=e225GoalWet(s,{x:s.tx,y:s.ty});s.tx=p.x;s.ty=p.y;}e225Clamp(s,x,y);}}catch(e){e225err(e);}
+    return r;};}
+{const _k=typeof vkSeek==='function'?vkSeek:null;
+  if(_k)vkSeek=function(g,s,dt){
+    let r,D0=typeof D!=='undefined'?D:null;
+    try{if(s&&D0){const n=e225NearDr(s.x,s.y);if(n&&n!==D0)D=n;}}catch(e){e225err(e);}
+    try{r=_k.apply(this,arguments);}finally{try{if(D0)D=D0;}catch(e){}}
+    try{if(s){if(s.goal)s.goal=e225GoalWet(s,s.goal);e225FixPath(s);}}catch(e){e225err(e);}
+    return r;};}
+{const _vg=typeof vkGroupStep==='function'?vkGroupStep:null;
+  if(_vg)vkGroupStep=function(g,dt){const s=g&&g.ship,x=s&&s.x,y=s&&s.y;const r=_vg.apply(this,arguments);
+    try{if(s){if(s.goal)s.goal=e225GoalWet(s,s.goal);e225FixPath(s);e225Clamp(s,x,y);}}catch(e){e225err(e);}
+    return r;};}
+// ======================= queue 225b: ships stay on real water (not role-restricted vkShipOK) =======================
+// e225Wet used vkShipOK, so a hired garrison/lake warship in the Midgard sea counted as "on land"
+// (vkShipOK only allows the castle lake for non-sea roles). That disabled snap-back and left E206's
+// straight Midgard-harbor → lake-berth shortcut free to run the hull across kingdom land. 2P chase
+// goals for those ships also aimed at the lake when the nearest water was the Midgard coast.
+// Fix: wet = real sea / lake / river; land-crossing paths (including Midgard hire routes) are re-routed
+// along water. Marker: E225. Append-only.
+function e225Wet(s,x,y){
+  try{
+    if(typeof inLake0==='function'&&inLake0(x,y))return true;
+    if(typeof inSea==='function'&&inSea(x,y))return true;
+    if(typeof riverD==='function'&&typeof RIVW==='number'&&riverD(x,y)<RIVW-6)return true;
+  }catch(e){e225err(e);}
+  return false;
+}
+function e225Mouth(){
+  try{
+    if(typeof RIVER!=='undefined'&&RIVER&&RIVER.length){
+      const p=RIVER[RIVER.length-1];
+      const x=Array.isArray(p)?p[0]:p.x,y=Array.isArray(p)?p[1]:p.y;
+      return {x:x+350,y:y+100};
+    }
+  }catch(e){}
+  return {x:9150,y:4050};
+}
+function e225Gate(){
+  const h=typeof vkMgHarbor==='function'?vkMgHarbor():{x:0,y:8800};
+  const wall=typeof jmWallNorth==='function'?jmWallNorth():6940;
+  return {x:h.x,y:wall-200};
+}
+function e225Anchors(s){
+  const A=[],add=p=>{if(p&&p.x!=null&&e225Wet(s,p.x,p.y))A.push({x:p.x,y:p.y});};
+  try{add(typeof vkMgHarbor==='function'?vkMgHarbor():{x:0,y:8800});}catch(e){}
+  try{add(e225Gate());}catch(e){}
+  try{const m=e225Mouth(),g=e225Gate();add(m);add({x:m.x,y:g.y});add({x:m.x,y:(m.y+g.y)/2});}catch(e){}
+  try{if(typeof LAKE!=='undefined')add({x:LAKE.x,y:LAKE.y});}catch(e){}
+  try{if(typeof RIVER!=='undefined')for(const p of RIVER)add(Array.isArray(p)?{x:p[0],y:p[1]}:{x:p.x,y:p.y});}catch(e){}
+  try{if(typeof vkSeaPosts==='function')for(const p of vkSeaPosts())add(p);}catch(e){}
+  return A;
+}
+function e225NearWet(s,x,y){
+  if(e225Wet(s,x,y))return{x,y};
+  let best=null,bd=1e15;
+  const consider=(nx,ny)=>{if(!e225Wet(s,nx,ny))return;const d=(nx-x)*(nx-x)+(ny-y)*(ny-y)*.7;if(d<bd){bd=d;best={x:nx,y:ny};}};
+  try{
+    if(typeof VKL!=='undefined'&&typeof vkLandIn==='function'&&vkLandIn(x,y)){
+      for(let k=0;k<24;k++){
+        const a=k*Math.PI/12;
+        for(const sc of[1.06,1.12,1.22,1.35,1.5])consider(VKL.cx+Math.cos(a)*VKL.rx*sc,VKL.cy+Math.sin(a)*VKL.ry*sc);
+      }
+    }
+  }catch(e){e225err(e);}
+  const a0=(s&&s.ang)||0;
+  for(const r of[24,48,80,140,220,340,520,800,1200,2000,3200,4800,7000]){
+    for(let k=0;k<20;k++)consider(x+Math.cos(a0+k*Math.PI/10)*r,y+Math.sin(a0+k*Math.PI/10)*r*.85);
+    if(best&&bd<r*r)break;
+  }
+  try{for(const p of e225Anchors(s))consider(p.x,p.y);}catch(e){}
+  return best;
+}
+function e225SegClear(s,a,b){
+  if(!a||!b)return false;
+  const n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/70));
+  for(let i=1;i<n;i++)if(!e225Wet(s,a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n))return false;
+  return true;
+}
+function e225Route(s,from,to){
+  to=e225GoalWet(s,to)||to;
+  if(!from||!to)return to?[to]:[];
+  if(e225SegClear(s,from,to))return[to];
+  const N=[];
+  const add=p=>{if(!p||p.x==null)return;if(N.some(q=>d2(q.x,q.y,p.x,p.y)<40))return;N.push({x:p.x,y:p.y});};
+  add(from);
+  try{for(const p of e225Anchors(s))add(p);}catch(e){}
+  add(to);
+  let fi=0,gi=N.length-1;
+  for(let i=0;i<N.length;i++){if(d2(N[i].x,N[i].y,from.x,from.y)<40)fi=i;if(d2(N[i].x,N[i].y,to.x,to.y)<40)gi=i;}
+  const adj=N.map(()=>[]);
+  for(let i=0;i<N.length;i++)for(let j=i+1;j<N.length;j++)if(e225SegClear(s,N[i],N[j])){adj[i].push(j);adj[j].push(i);}
+  const prev=N.map(()=>-1),q=[fi];prev[fi]=fi;
+  while(q.length){const i=q.shift();if(i===gi)break;for(const j of adj[i])if(prev[j]<0){prev[j]=i;q.push(j);}}
+  if(prev[gi]<0)return[to];
+  const path=[];
+  for(let i=gi;i!==fi;i=prev[i])path.push(N[i]);
+  path.reverse();
+  return path;
+}
+function e225FixPath(s){
+  if(!s||!s.path||!s.path.length)return;
+  const P=[];let cur={x:s.x,y:s.y};
+  for(const p of s.path){
+    if(!p)continue;
+    const hop=e225Route(s,cur,p);
+    for(const q of hop){if(!q)continue;if(P.length===0||d2(P[P.length-1].x,P[P.length-1].y,q.x,q.y)>8)P.push(q);cur=q;}
+  }
+  s.path=P;
+}
