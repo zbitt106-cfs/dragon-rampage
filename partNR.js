@@ -7633,3 +7633,19 @@ function bb221With(u,fn){const t=bb221Tgt(u),D0=D;if(t&&t!==D)D=t;try{return fn(
     line(x-f*6,y-12,x-f*6,y-2,'#6b4a26',1.3);poly([x-f*6,y-13,x-f*9,y-16,x-f*9,y-10],'#c42222');
     return _d.apply(this,arguments);}
   return _d.apply(this,arguments);};}
+// ======================= queue 214: only one Princess Elizabeth, and either dragon can grab her (2P L20) =======================
+// Root: the pink "Princess Elizabeth's tower" was left as decoration when she moved into the keep, but drawStructK still
+// sat her on that tower whenever it was a ruin or being rebuilt. After a siege (common by castle level 20) you could see
+// two Princess Elizabeths in the same courtyard: one on the ruined decorative tower (not grabbable) and one in the keep.
+// tryGrab only looks at the keep, so the obvious one on "her tower" could not be picked up. 1P and 2P.
+// Fix: never draw her on the decorative pink tower; she lives only in the keep. Either dragon can still grab her there
+// once the keep roof is open (existing 204e / tryGrab). Marker: E214.
+const E214={v:1,err:null,hid:0};
+function e214err(e){if(!E214.err)E214.err=String(e&&e.stack||e);}
+{const _d=drawStructK;drawStructK=function(s){
+  if(s&&s.kind==='ptower'&&typeof PR!=='undefined'&&PR&&PR.state==='tower'){
+    const st=PR.state;PR.state='keep214';
+    try{const r=_d.apply(this,arguments);E214.hid++;return r;}
+    catch(e){e214err(e);throw e;}
+    finally{if(PR&&PR.state==='keep214')PR.state=st;}}
+  return _d.apply(this,arguments);};}

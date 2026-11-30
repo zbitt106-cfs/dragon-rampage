@@ -1759,3 +1759,9 @@ This batch also includes:
 - **219:** the P1/P2 labels at the top centre of the two-player screen are gone (desktop and iPhone). The name tags above each dragon stay.
 - **220:** the off-screen guide arrow points at princes and their armies, including a prince still at sea, the same way it already points at raiders. Each dragon's view in two-player games gets its own arrow.
 - **221:** once the kingdom takes up arms, bucket-brigade villagers toss water once, then throw the bucket itself, then charge swinging a visible red firefighter axe in melee. They aim at the nearest dragon in two-player games.
+
+## Batch 214: only one Princess Elizabeth, and either dragon can grab her
+
+On a long two-player run, especially around castle level 20, players could see two Princess Elizabeths in the same courtyard, and neither seemed pick-up-able. The pink "Princess Elizabeth's tower" had been left as decoration when she moved into the keep, but the game still sat her on that tower whenever it was a ruin or being rebuilt. After a siege you would see her there and also in the open keep. Grabbing only works at the keep, so the obvious one on "her tower" could not be picked up.
+
+The decorative pink tower no longer draws her, in ruin or while it is being rebuilt. She lives only in the keep. Once its stone roof is open, either dragon can grab her, in one-player and two-player games, including after going on to the next castle level and after save and load. Touch devices still play a two-player save as one player, as before.
