@@ -15532,6 +15532,286 @@ function e225FixPath(s){
   }
   s.path=P;
 }
+// ======================= queue 224+226+227+228+230: colourful FIFO flags, 2P per-pane map, princes from L26, named crossbows, Jarl James 230 =======================
+// 224: 40 newest flags sit on the lair ground (no covering the lair / hoard / each other); older flags FIFO onto mountains,
+//      3 per peak (top, west slope, east slope) ON the mountain, never in the gaps. Cloth keeps f.col, edge+crest use f.trim.
+//      Mountains of Death when every mountain has its 3 flags. Cheap cull of off-screen flags. Marker: E224.
+// 226: in 2P the map does not pause and only covers the pane of the player who pressed it (P1: M / Select, P2: ' / Select). 1P unchanged.
+// 227: from castle level 26 every level has a prince (all difficulties, 1P and 2P, save/load via existing G.prState).
+// 228: every named knight and every prince carries a stowed crossbow on all difficulties; KW triple, princes double, other named knights single.
+// 230: longhouse burnable/smashable; 30s knockout grab window; once carried he stays until own lair (all Viking gold + green-snake-on-black flag)
+//      or the dragon is defeated; he never retreats; all Vikings chase the carrier (per-dragon in 2P); carry prompt "Return to lair".
+const E224={v:1,err:null,lair:[],mounts:[],peaks:[],cull:0,draw:0};
+const E226={v:1,err:null,on:[false,false],pprev:[false,false]};
+const E227={v:1};
+const E228={v:1,err:null,ticks:0,dbl:0};
+const E230={v:1,err:null,flags:0,hallHp:420,ruined:0};
+function e224err(e){if(!E224.err)E224.err=String(e&&e.stack||e);}
+function e226err(e){if(!E226.err)E226.err=String(e&&e.stack||e);}
+function e228err(e){if(!E228.err)E228.err=String(e&&e.stack||e);}
+function e230err(e){if(!E230.err)E230.err=String(e&&e.stack||e);}
+
+// ---- 224 colour: prince banners use their own cloth + trim (gold only on thin pole bands / jewels / crown) ----
+{const _pf=m189PrinceFlag;
+  m189PrinceFlag=function(f){
+    const trim=f&&f.trim,gold='#ffd23a',_dc=typeof drawCrest==='function'?drawCrest:null,c=ctx,_st=c.stroke.bind(c);
+    if(_dc)drawCrest=function(x,y,s,cr,col){return _dc.call(this,x,y,s,cr,trim||col);};
+    c.stroke=function(){try{if(c.lineWidth>2.2&&trim)c.strokeStyle=trim;}catch(e){}return _st.apply(this,arguments);};
+    try{return _pf.apply(this,arguments);}finally{if(_dc)drawCrest=_dc;c.stroke=_st;}};}
+
+// ---- 224 placement: 40 lair-ground slots, then 3 ON each mountain (peak / west / east) ----
+function e224BuildLair(){
+  const cx=typeof HX==='function'?HX():(LAIR.x-10),cy=(typeof HY==='function'?HY():LAIR.y+22)+8,S=[];
+  const rings=[[12,168,112],[14,204,132],[14,240,152]];
+  for(const [n,rx,ry] of rings)for(let i=0;i<n;i++){const a=-Math.PI/2+(i+.5)*Math.PI*2/n;S.push({x:cx+Math.cos(a)*rx,y:cy+Math.sin(a)*ry,a});}
+  E224.lair=S;return S;
+}
+function e224PickMountains(){
+  const all=(typeof DECOR!=='undefined'?DECOR:[]).filter(o=>o&&o.k==='peak'&&typeof m189Ok==='function'&&m189Ok(o.x,o.y)&&(o.w||0)>=160);
+  all.sort((a,b)=>((b.w||0)*(b.h||.65))-((a.w||0)*(a.h||.65)));
+  const picked=[];
+  for(const o of all){
+    const w=o.w||200;
+    if(picked.some(p=>Math.hypot(o.x-p.x,o.y-p.y)<Math.max(780,(w+(p.w||200))*.9)))continue;
+    picked.push(o);
+  }
+  const hx=typeof HX==='function'?HX():0,hy=typeof HY==='function'?HY():0;
+  picked.sort((a,b)=>Math.hypot(a.x-hx,a.y-hy)-Math.hypot(b.x-hx,b.y-hy));
+  return picked;
+}
+function e224BuildMounts(){
+  const peaks=e224PickMountains();
+  const M=[];
+  for(const o of peaks){
+    const w=o.w||80,h=(o.h||.65)*w;
+    M.push({o,role:'peak',x:o.x,y:o.y-h*.82});
+    M.push({o,role:'west',x:o.x-w*.28,y:o.y-h*.38});
+    M.push({o,role:'east',x:o.x+w*.28,y:o.y-h*.38});
+  }
+  E224.mounts=M;E224.peaks=peaks;return M;
+}
+function e224Ensure(){
+  try{if(typeof m189Ensure==='function')m189Ensure();}catch(e){e224err(e);}
+  if(!E224.lair.length)e224BuildLair();
+  if(!E224.mounts.length||(typeof DECOR!=='undefined'&&DECOR!==E224.dref)){E224.dref=typeof DECOR!=='undefined'?DECOR:null;e224BuildMounts();}
+  try{M189.LAIR=40;M189.PER=3;M189.COLS=E224.peaks.length;M189.NEED=E224.peaks.length*3;}catch(e){}
+}
+function e224SyncFlags(){
+  try{
+    e224Ensure();
+    const T=TROPHIES;if(!T)return;
+    const idx=[];for(let i=0;i<T.length;i++)idx.push(i);
+    idx.sort((i,j)=>((T[j].t0||0)-(T[i].t0||0))||(j-i));
+    const lairN=Math.min(40,T.length),atLair=new Set(idx.slice(0,lairN));
+    const old=idx.slice(lairN).sort((i,j)=>((T[i].t0||0)-(T[j].t0||0))||(i-j));
+    for(const t of E224.peaks)t.fl189=null;
+    let li=0,mi=0;
+    for(let i=0;i<T.length;i++){
+      const f=T[i];
+      if(atLair.has(i)){
+        const s=E224.lair[li++]||E224.lair[0];
+        f.m189=0;f.x=f.mx=s.x;f.y=f.my=s.y;f.a=s.a;continue;
+      }
+      const sp=E224.mounts[mi++];
+      if(!sp){f.m189=2;f.x=f.mx=-1e6;f.y=f.my=-1e6;continue;}
+      f.m189=1;f.x=f.mx=sp.x;f.y=f.my=sp.y;f.a=Math.PI/2;f.e224role=sp.role;f.e224o=sp.o;
+      (sp.o.fl189||(sp.o.fl189=[])).push(f);
+    }
+    M189.tro=T;M189.trn=T.length;
+  }catch(e){e224err(e);}
+}
+function e224Death(){e224Ensure();const need=E224.peaks.length*3;if(!need)return false;let n=0;for(const f of(TROPHIES||[]))if(f&&f.m189===1)n++;return n>=need;}
+m189SyncFlags=function(){e224SyncFlags();};
+m189FlagCount=function(){let n=0;for(const f of(TROPHIES||[]))if(f&&f.m189===1)n++;return n;};
+m189Sectors=function(){const k=new Set();for(const f of(TROPHIES||[])){if(f&&f.m189===1&&f.e224role){/* count peaks that have any flag via mounts */}}
+  const got=new Set();
+  for(const sp of E224.mounts){if(sp.o&&sp.o.fl189&&sp.o.fl189.length>=3)got.add(sp.o);}
+  return got.size;};
+{const _ts=trophySlot;trophySlot=function(i){try{e224Ensure();const T=TROPHIES||[];const n=T.length;
+    // a newly planted flag is the newest: it takes a lair slot
+    if(E224.lair.length){const s=E224.lair[Math.min(i,39)%E224.lair.length];if(s)return{x:s.x,y:s.y,a:s.a};}
+  }catch(e){e224err(e);}return _ts.apply(this,arguments);};}
+{const _pt=plantTrophy;plantTrophy=function(r){try{e224Ensure();}catch(e){e224err(e);}
+  const res=_pt.apply(this,arguments);
+  try{e224SyncFlags();}catch(e){e224err(e);}return res;};}
+{const _tk=typeof m189Tick==='function'?m189Tick:null;
+  if(_tk)m189Tick=function(dt){try{e224Ensure();e224SyncFlags();
+      if(G&&!G.m189Death&&e224Death()){G.m189Death=1;const first=!ACH.got.m189death;achEv('m189death');
+        if(first)G.banner={text:'🚩 Mountains of Death!',sub:'Banners of every beaten champion fly over ALL the northern peaks (they all limped home dizzy!)',t:4.5};}}
+    catch(e){e224err(e);}return _tk.apply(this,arguments);};}
+{const _ab=typeof achBuild==='function'?achBuild:null;
+  if(_ab)achBuild=function(){const L=_ab.apply(this,arguments);
+    try{for(const a of L){if(a.id==='m189death'){a.how='Win trophy banners from beaten champions and princes: 40 stand around the lair, then 3 fly on every northern mountain (peak, west and east slope)';
+        a.prog=()=>{e224Ensure();return[Math.min(m189FlagCount(),M189.NEED||0),M189.NEED||0];};}}
+    }catch(e){e224err(e);}return L;};if(typeof ACH!=='undefined'&&ACH.list)ACH.list=null;}
+
+// cheap cull of off-screen flags (lair + mountain)
+function e224OnScreen(f){
+  if(!f||typeof cam==='undefined'||!cam)return true;
+  const z=cam.z||1,hw=(typeof VW==='number'?VW:1280)/(2*z)+90,hh=(typeof VH==='number'?VH:800)/(2*z)+90;
+  return Math.abs(f.x-cam.x)<hw&&Math.abs(f.y-cam.y)<hh;
+}
+{const _dt=drawTrophy;drawTrophy=function(f){
+    if(f&&!e224OnScreen(f)){E224.cull++;return;}E224.draw++;return _dt.apply(this,arguments);};}
+
+// ---- 226: 2P per-pane map, no pause ----
+function e226Two(){return !!(typeof TP!=='undefined'&&TP&&TP.on&&TP.dr&&TP.dr[1]&&scene==='play');}
+function e226KeyOn(k){return !!(typeof pressed!=='undefined'&&pressed[k])||!!(typeof keys!=='undefined'&&keys[k]);}
+{const _up=update;update=function(dt){
+    if(e226Two()){try{
+        if(pressed&&pressed.m){E226.on[0]=!E226.on[0];delete pressed.m;}
+        if(pressed&&(pressed["'"]||pressed.quote)){E226.on[1]=!E226.on[1];delete pressed["'"];delete pressed.quote;}
+      }catch(e){e226err(e);}}
+    const r=_up.apply(this,arguments);
+    try{if(e226Two()&&G)G.bigMap=false;}catch(e){}
+    return r;};}
+{const _tp=typeof tpPads==='function'?tpPads:null;
+  if(_tp)tpPads=function(dt){const r=_tp.apply(this,arguments);
+    try{
+      if(!e226Two())return r;
+      let pads=[];try{pads=navigator.getGamepads?navigator.getGamepads():[];}catch(e){}
+      const L=[];for(const q of pads||[])if(q&&q.connected!==false)L.push(q);
+      const as=L.length>=2?[L[0],L[1]]:[null,L[0]||null];
+      for(let i=0;i<2;i++){
+        const p=as[i];if(!p){E226.pprev[i]=false;continue;}
+        const B=k=>{const b=p.buttons[k];return !!b&&(b.pressed||b.value>.5);};
+        const now=B(8)||B(4);
+        if(now&&!E226.pprev[i]){E226.on[i]=!E226.on[i];if(pressed)delete pressed.m;}
+        E226.pprev[i]=now;
+      }
+    }catch(e){e226err(e);}
+    return r;};}
+{const _dh=drawHUD;drawHUD=function(){
+    if(e226Two()&&TP.inView){const keep=G.bigMap;G.bigMap=!!E226.on[TP.view];
+      try{return _dh.apply(this,arguments);}finally{G.bigMap=keep;}}
+    return _dh.apply(this,arguments);};}
+{const _ng=newGame;newGame=function(){E226.on=[false,false];return _ng.apply(this,arguments);};}
+
+// ---- 227: a prince every level from 26 ----
+{const _pl=princeLevel;princeLevel=function(l){l=l==null?(G&&G.lvl):l;if(l>=26)return true;return _pl.apply(this,arguments);};}
+
+// ---- 228: named-knight / prince crossbows on every difficulty; princes fire a double ----
+function e228Near(u){
+  let best=null,bd=1e9;
+  const consider=d=>{if(!d||d.dead||(d.hp!=null&&d.hp<=0))return;const dd=Math.hypot(d.x-u.x,d.y-u.y);if(dd<bd){bd=dd;best=d;}};
+  try{if(typeof D!=='undefined')consider(D);}catch(e){}
+  try{if(typeof TP!=='undefined'&&TP&&TP.on&&TP.dr)for(const d of TP.dr)consider(d);}catch(e){}
+  return best;
+}
+
+{const _t=typeof hmXbTick==='function'?hmXbTick:null;
+  if(_t)hmXbTick=function(dt){
+    const _f=hmXbFire;
+    hmXbFire=function(u,a,dmg){
+      if(u&&u.isPrince&&!u._e228){u._e228=1;E228.dbl++;const sp=.22;_f(u,a-sp,dmg);_f(u,a+sp,dmg);u._e228=0;return;}
+      return _f.apply(this,arguments);
+    };
+    const D0=typeof D!=='undefined'?D:null,two=!!(typeof TP!=='undefined'&&TP&&TP.on&&TP.dr&&TP.dr[1]),L=HM&&HM.xbList,rAll=[];
+    try{
+      if(two&&L&&L.length){
+        const _k=typeof ka213With==='function'?ka213With:null;
+        for(const u of L){
+          const n=u&&e228Near(u);
+          if(_k)ka213With=function(fn){const D1=D;if(n)D=n;try{return fn();}finally{if(n)D=n;else D=D1;}};
+          if(n)D=n;HM.xbList=[u];
+          try{_t.apply(this,arguments);}catch(e){e228err(e);}
+        }
+        if(_k)ka213With=_k;
+        HM.xbList=L;E228.ticks++;return;
+      }
+      return _t.apply(this,arguments);
+    }finally{hmXbFire=_f;if(D0)D=D0;if(L)HM.xbList=L;}};}
+{const _u=update;update=function(dt){const r=_u.apply(this,arguments);
+    try{
+      if(scene==='play'&&G&&!G.over&&!G.won&&!paused&&typeof hmXbTick==='function'&&!(typeof HM!=='undefined'&&HM.on&&HM.on())){
+        if(typeof hmXbow==='function')HM.xbList=units.filter(u=>u&&hmXbow(u)&&!u.isKingArmor);
+        hmXbTick(dt);
+      }
+    }catch(e){e228err(e);}
+    return r;};}
+{const _dk=drawKnight;drawKnight=function(u){const r=_dk.apply(this,arguments);
+    try{
+      if(u&&u.xbShow>0&&!u.dead&&(u.isKingArmor||u.isPrince||u.champ)&&!(typeof HM!=='undefined'&&HM.on&&HM.on())){
+        const f=u.face||1,k=u.isKingArmor?1.35:1,x=u.x+f*9*k,y=u.y-(u.mounted?34:22)*k-(u.isKingArmor?8:0),aim=u.xbAim>0;
+        line(x-f*7*k,y+2,x+f*9*k,y-(aim?2:0),'#6a4020',3*k);line(x+f*7*k,y-7*k,x+f*7*k,y+6*k,'#3a2a1a',2*k);
+        line(x+f*7*k,y-7*k,x+f*1*k,y,'#ddd',1);line(x+f*7*k,y+6*k,x+f*1*k,y,'#ddd',1);if(aim)ell(x+f*10*k,y-1,2,2,'#ffe08a');
+      }
+    }catch(e){e228err(e);}
+    return r;};}
+
+// ---- 230: longhouse, 30s KO, ransom flag, no retreat, Viking chase, short prompt ----
+try{if(typeof JJ_CFG!=='undefined')JJ_CFG.dizzy=30;}catch(e){}
+{const _dz=jjDizzy;jjDizzy=function(u){const r=_dz.apply(this,arguments);
+    try{if(typeof JJ!=='undefined'&&JJ.phase==='dizzy')JJ.dzT=30;}catch(e){e230err(e);}return r;};}
+{const _uj=typeof updJJ==='function'?updJJ:null;
+  if(_uj)updJJ=function(u,dt){const ph=typeof JJ!=='undefined'?JJ.phase:null;const r=_uj.apply(this,arguments);
+    try{
+      if(typeof JJ!=='undefined'&&JJ.phase==='flee'&&ph==='fight'&&JJ.phase!=='carried'){
+        if(JJ.u&&JJ.u.hp<=JJ.u.maxHp*(JJ_CFG.floor||.12)+.5){if(typeof jjDizzy==='function')jjDizzy(JJ.u);}
+        else{JJ.phase='fight';JJ.wind=1;JJ.home=0;}
+      }
+    }catch(e){e230err(e);}
+    return r;};}
+function e230HallFix(s){if(!s||s.kind!=='jarlhall')return;const H=E230.hallHp;if(!(s.maxHp>0)||s.maxHp>2000){s.maxHp=H;if(s.hp>H||s.hp==null)s.hp=H;}}
+{const _hs=hurtStruct;hurtStruct=function(s,d){
+    if(s&&s.kind==='jarlhall'){
+      try{
+        if(s.state==='ruin')return;e230HallFix(s);
+        s.hp-=(d||0);if(s.hp>0){if(typeof puff==='function')puff(s.x,s.y,6,'rgba(120,80,40,',70,8);return;}
+        s.hp=0;s.state='ruin';s.fire=0;E230.ruined++;
+        if(typeof puff==='function')puff(s.x,s.y,18,'rgba(70,50,30,',120,14);
+        if(typeof float==='function')float(s.x,s.y-50,"Jarl James's longhouse is wrecked!",'#ffb050');
+        if(typeof JJ!=='undefined'&&(JJ.phase==='home'||JJ.phase==='shelter'||JJ.phase==='arm')){JJ.phase='fight';JJ.home=0;if(JJ.u){const p=typeof jjDoor==='function'?jjDoor():s;JJ.u.x=p.x;JJ.u.y=p.y+20;}}
+      }catch(e){e230err(e);}
+      return;
+    }
+    return _hs.apply(this,arguments);};}
+{const _ini=typeof jjInit==='function'?jjInit:null;
+  if(_ini)jjInit=function(){const r=_ini.apply(this,arguments);try{const h=typeof jjHall==='function'?jjHall():null;if(h)e230HallFix(h);}catch(e){}return r;};}
+
+// snake crest + Jarl flag at ransom (own lair, same moment as the gold)
+{const _dc=drawCrest;drawCrest=function(x,y,s,c,col){
+    const id=typeof e216Crest==='function'?e216Crest(c):c;
+    if(id==='snake'){
+      try{
+        ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=.85;
+        ctx.beginPath();ctx.moveTo(-2.8,1.3);ctx.bezierCurveTo(-1.6,-2.4,.4,2.5,1.8,-.9);ctx.bezierCurveTo(2.4,-1.8,2.9,-.1,2.5,.9);ctx.stroke();
+        ell(2.45,.15,.6,.55,col);ell(2.65,0,.16,.16,'#f4f4f4');
+        ctx.lineWidth=.45;ctx.beginPath();ctx.moveTo(2.9,.15);ctx.lineTo(3.5,-.15);ctx.moveTo(2.9,.15);ctx.lineTo(3.45,.4);ctx.stroke();
+        ctx.restore();return;
+      }catch(e){try{ctx.restore();}catch(e2){}e230err(e);}
+    }
+    return _dc.apply(this,arguments);};}
+function e230PlantFlag(){
+  try{
+    const r={name:'Jarl James',short:'Jarl James',col:'#141414',trim:'#2ecc4a',crest:'snake',jarl:1};
+    if(typeof plantTrophy==='function'){
+      const ch=typeof M189!=='undefined'?M189.champ:null;
+      try{if(typeof M189!=='undefined')M189.champ=1;plantTrophy(r);if((TROPHIES||[]).some(t=>t&&t.raidRef===r))E230.flags++;}
+      finally{if(typeof M189!=='undefined')M189.champ=ch;}
+    }
+  }catch(e){e230err(e);}
+}
+{const _dv=e218Deliver;e218Deliver=function(d){const r=_dv.apply(this,arguments);try{if(r)e230PlantFlag();}catch(e){e230err(e);}return r;};}
+
+// all Vikings chase the dragon carrying Jarl (per-dragon in 2P)
+function e230Carrier(){return typeof e218Carrier==='function'?e218Carrier():null;}
+{const _k=typeof vkSeek==='function'?vkSeek:null;
+  if(_k)vkSeek=function(g,s,dt){const c=e230Carrier(),D0=typeof D!=='undefined'?D:null;
+    try{if(c&&D0)D=c;}catch(e){}
+    try{return _k.apply(this,arguments);}finally{try{if(D0)D=D0;}catch(e){}}};}
+{const _vu=typeof vkUnit==='function'?vkUnit:null;
+  if(_vu)vkUnit=function(u,dt){const c=e230Carrier(),D0=typeof D!=='undefined'?D:null;
+    try{if(c&&D0)D=c;}catch(e){}
+    try{return _vu.apply(this,arguments);}finally{try{if(D0)D=D0;}catch(e){}}};}
+
+// carry prompt: just "Return to lair" (and shorten the long egg captions too)
+{const _da=typeof drawLairArrow==='function'?drawLairArrow:null;
+  if(_da)drawLairArrow=function(){const _t=txt;
+    txt=function(s){if(typeof s==='string'){if(/take the Jarl|Jarl James/i.test(s))arguments[0]='Return to lair';
+      else if(/take the (light|dark) egg home/i.test(s))arguments[0]='Return to lair';}
+      return _t.apply(this,arguments);};
+    try{return _da.apply(this,arguments);}finally{txt=_t;}};}
 function drawWorld(){
   const z=cam.z;ctx.setTransform(DPR*z,0,0,DPR*z,DPR*(VW/2-cam.x*z),DPR*(VH/2-cam.y*z));
   if(G.shake>0){ctx.translate(R(-G.shake,G.shake),R(-G.shake,G.shake));}
