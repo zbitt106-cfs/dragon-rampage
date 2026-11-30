@@ -1818,3 +1818,12 @@ Lair trophy flags still stand on the mound. Any flag that blocked the cave mouth
 The Mountains of Death banner subtitle is now "Three flags fly on every mountain," and the achievement line is "40 around the lair, then 3 on every mountain," so both stay readable on iPhone.
 
 Named knights and princes still fire their crossbows — King William a triple shot, princes a double — and the bolts are clearly visible mid-flight.
+
+
+## Batch 211+223+229: weasels, every predator hunts, and a megalodon in the deep
+
+Cartoony weasels now live in the forests and fields. They scurry and flee from either dragon, are edible — one bite can gulp a bunched group — hunt rabbits, and respawn like other wildlife, in one-player and two-player games. They stay light to draw on iPhone, and there is no gore.
+
+Every predator species with a diet actually hunts its prey: land animals, birds of prey, ocean hunters, wild dragons, weasels, and vultures. The same hunt behavior works in one-player and two-player games.
+
+A new water mini boss, the megalodon, lives only in the Kraken Deep. It chases a low or swimming dragon the way the giant sand worm does in the desert, then bursts up and chomps. Coastal shallows, lakes and rivers are safe. It works identically for both dragons in two-player games, and it is family-friendly — no gore. When worn down it is dazed and can be eaten; it comes back at the next castle level.

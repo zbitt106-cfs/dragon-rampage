@@ -15896,6 +15896,263 @@ function e231FixBanner(b){
     try{for(const a of L){if(a&&a.id==='m189death'){a.how='40 around the lair, then 3 on every mountain.';
         a.name=a.name||'Mountains of Death';}}}catch(e){e231err(e);}
     return L;};if(typeof ACH!=='undefined')ACH.list=null;}
+// ======================= queue 211 + 223 + 229: weasels; every predator hunts; megalodon mini boss =======================
+// 211: cartoony weasels in forests and fields. They scurry and flee from either dragon, are edible
+//      (one bite can gulp a bunched group), hunt rabbits, and respawn like other wildlife. Light on iPhone. No gore.
+// 223: every predator species with a diet actually enters the hunt list and hunts its prey (land, air, sea, wild dragons,
+//      weasels). Test each one. 1P and 2P.
+// 229: a megalodon mini boss in the Kraken Deep chases a low/swimming dragon the way the giant sand worm does.
+//      Deep water only — coastal shallows, lakes and rivers are safe. Family-friendly, no gore. Same for both dragons in 2P.
+// Marker: E211 + E229. Append-only.
+const E211={v:1,err:null,gulps:0,multi:0,hunts:0};
+function e211err(e){if(!E211.err)E211.err=String(e&&e.stack||e);}
+function e211NearDr(x,y){
+  let best=(typeof D!=='undefined')?D:null,bd=best?Math.hypot(best.x-x,best.y-y):1e9;
+  try{if(typeof TP!=='undefined'&&TP&&TP.dr){for(const d of TP.dr){if(!d)continue;const dd=Math.hypot(d.x-x,d.y-y);if(dd<bd){bd=dd;best=d;}}}}catch(e){}
+  return {d:best,dd:bd};
+}
+
+// ---- 211: weasels ----
+try{
+  if(typeof FAUNA==='object')FAUNA.weasel={hp:5,sp:125,flee:280,zone:'weasel'};
+  if(typeof HEAL==='object')HEAL.weasel=5;
+  if(typeof FOOD==='object')FOOD.weasel=4;
+  if(typeof ZONES==='object'&&!ZONES.weasel)ZONES.weasel={
+    ok:(x,y)=>{const k=typeof regionKey==='function'?regionKey(x,y):'';return k==='forest'||k==='eastwood'||k==='farm'||k==='hills';},
+    s:()=>{if(rnd()<.62&&ZONES.forest&&ZONES.forest.s)return ZONES.forest.s();
+      const p={x:R(200,2600),y:R(500,2300)};if(typeof regionKey==='function'&&regionKey(p.x,p.y)==='farm')return p;
+      return ZONES.forest&&ZONES.forest.s?ZONES.forest.s():p;}
+  };
+  if(typeof FAUNA_PLAN!=='undefined'&&!FAUNA_PLAN.some(e=>e[0]==='weasel'))FAUNA_PLAN.push(['weasel',12]);
+  if(typeof HN_BASE!=='undefined'&&HN_BASE.plan&&!HN_BASE.plan.some(e=>e[0]==='weasel'))HN_BASE.plan.push(['weasel',12]);
+  if(typeof HN_DIET==='object'){
+    HN_DIET.weasel={prey:['rabbit'],r:260,sp:1.4};
+    for(const k of ['fox','hawk','eagle','cougar','wolf'])if(HN_DIET[k]&&!HN_DIET[k].prey.includes('weasel'))HN_DIET[k].prey.push('weasel');
+  }
+  if(typeof HN_NICE==='object')HN_NICE.weasel='a weasel';
+  if(typeof HN_WHO==='object')HN_WHO.weasel='A weasel';
+  if(typeof PREY_SP!=='undefined'&&PREY_SP.add)PREY_SP.add('weasel');
+  if(typeof TALLY_SECT!=='undefined'){const s=TALLY_SECT.find(x=>x&&x.keys&&x.keys.some(k=>k[0]==='fox'||k[0]==='rabbit'));
+    if(s&&!s.keys.some(k=>k[0]==='weasel'))s.keys.push(['weasel','Weasels']);
+    if(typeof TALLY_LABEL==='object')TALLY_LABEL.weasel='Weasels';}
+}catch(e){e211err(e);}
+
+{const _df=drawFauna;drawFauna=function(u){
+  if(u&&u.species==='weasel'){try{e211Draw(u);}catch(e){e211err(e);}return;}
+  return _df.apply(this,arguments);
+};}
+function e211Draw(u){
+  const x=u.x,y=u.y,f=u.face||1,b=0,fur='#8a5a32',cream='#f0d8b0',dk='#3a2414';
+  const scurry=Math.sin((u.anim||0)*10),lift=Math.abs(Math.sin((u.anim||0)*8))*2.2;
+  ctx.save();ctx.translate(0,-lift);
+  ell(x,y+1,6,2.2,'rgba(0,0,0,.22)');
+  for(const lx of[-3,-1,2,4])line(x+lx,y-3,x+lx+scurry*1.2,y+1,dk,1.2);
+  ell(x,y-3.2-b,7.2,2.8,fur);ell(x+1,y-2.4-b,4.5,1.6,cream);
+  ell(x+f*6.2,y-4.4-b,3.1,2.4,fur);ell(x+f*7.4,y-3.6-b,1.6,1.3,cream);
+  poly([x+f*6.4,y-6.2-b,x+f*7.2,y-8.6-b,x+f*8.4,y-5.8-b],fur);
+  ell(x+f*8.2,y-4.6-b,1.1,.9,dk);ell(x+f*8.4,y-4.8-b,.35,.35,'#fff');
+  const tx=x-f*8,ty=y-3.4-b,tw=Math.sin((u.anim||0)*7)*.8;
+  ctx.beginPath();ctx.moveTo(x-f*5,y-3-b);ctx.quadraticCurveTo(tx-f*2,ty-3+tw,tx-f*5,ty+1+tw);ctx.lineWidth=2.2;ctx.strokeStyle=fur;ctx.stroke();
+  ell(tx-f*5,ty+1+tw,1.4,1.1,cream);
+  ctx.restore();
+}
+
+// scurry faster than a fox; flee the nearest dragon in 2P
+{const _uw=updWild;updWild=function(u,dt){
+  if(u&&u.species==='weasel'&&!u.dead){
+    try{u.anim=(u.anim||0)+dt*10;
+      const n=e211NearDr(u.x,u.y),F=FAUNA.weasel;
+      if(n.d&&F&&n.dd<F.flee*((n.d.alt>.5)?.8:1)){const a=Math.atan2(u.y-n.d.y,u.x-n.d.x)+R(-.4,.4);
+        const ox=u.x,oy=u.y;moveTo(u,u.x+Math.cos(a)*40,u.y+Math.sin(a)*40,F.sp,dt);u.tgt=null;u.face=Math.cos(a)>0?1:-1;
+        const Z=ZONES[u.zone];if(Z&&!Z.ok(u.x,u.y)){u.x=ox;u.y=oy;}
+        if(u.home){const H=u.home;u.x=clamp(u.x,H.x-220,H.x+H.w+220);u.y=clamp(u.y,H.y-220,H.y+H.h+220);}
+        return;}
+    }catch(e){e211err(e);}
+  }
+  return _uw.apply(this,arguments);
+};updWild._base=_uw._base||_uw;}
+
+// one bite can catch several weasels bunched together
+{const _eu=eatUnit;eatUnit=function(u){
+  const isW=u&&u.species==='weasel'&&!u.dead,x=u&&u.x,y=u&&u.y;
+  const r=_eu.apply(this,arguments);
+  try{if(isW&&(u.dead||u.gone||u.eaten)){E211.gulps++;let n=1;
+      for(const o of units){if(o===u||o.dead||o.gone||o.species!=='weasel')continue;
+        if(Math.hypot(o.x-x,o.y-y)<58){o.dead=true;o.gone=true;o.eaten=1;n++;if(typeof puff==='function')puff(o.x,o.y-4,4,'rgba(245,245,245,',40,3);if(n>=6)break;}}
+      if(n>1){E211.multi++;if(typeof float==='function')float(x,y-36,`Gulp! ${n} weasels!`,'#ffe6a8');if(typeof D!=='undefined'&&D){D.hp=Math.min(D.maxHp||D.hp,(D.hp||0)+2*(n-1));}}
+    }}catch(e){e211err(e);}
+  return r;
+};}
+
+// ---- 223: every species with a diet is on the hunter list; vultures officially hunt too ----
+try{
+  if(typeof HN_DIET==='object'&&!HN_DIET.vulture)HN_DIET.vulture={prey:['meerkat','roadrunner','rabbit','weasel'],r:480};
+  if(typeof HN_WHO==='object'&&!HN_WHO.vulture)HN_WHO.vulture='A vulture';
+  if(typeof HN_NICE==='object'&&!HN_NICE.vulture)HN_NICE.vulture='a snack';
+}catch(e){e211err(e);}
+function e223PredKey(u){if(!u)return null;try{return hnPredKey(u);}catch(e){return u.species||u.kind||null;}}
+{const _hl=typeof hnLists==='function'?hnLists:null;
+  if(_hl)hnLists=function(){_hl.apply(this,arguments);
+    try{const P=HN.preds;if(!P)return;const has=new Set(P);
+      const add=u=>{if(u&&!u.dead&&!u.gone&&!has.has(u)){P.push(u);has.add(u);}};
+      if(typeof units!=='undefined')for(const u of units){if(!u||u.dead||u.gone)continue;const k=e223PredKey(u);if(k&&HN_DIET[k])add(u);}
+      if(typeof birds!=='undefined')for(const b of birds){if(!b||b.dead)continue;const k=e223PredKey(b);if(k&&HN_DIET[k])add(b);}
+    }catch(e){e211err(e);}
+  };}
+function e223DietList(){const o=[];if(typeof HN_DIET==='object')for(const k in HN_DIET)if(HN_DIET[k]&&HN_DIET[k].prey)o.push(k);return o;}
+
+// ---- 229: megalodon mini boss (deep water only, worm-like chase, no gore, 2P) ----
+const E229={v:1,err:null,spawns:0,bursts:0,bites:0,wins:0,margin:200};
+function e229err(e){if(!E229.err)E229.err=String(e&&e.stack||e);e211err(e);}
+function e229Dr(x,y){
+  try{if(typeof tdLive==='function'&&tdLive()&&typeof tpNear==='function'){const d=tpNear(x,y);if(d)return d;}}catch(e){}
+  try{if(typeof TP!=='undefined'&&TP&&TP.on&&typeof tpNear==='function'){const d=tpNear(x,y);if(d)return d;}}catch(e){}
+  return (typeof D!=='undefined')?D:null;
+}
+function e229Hurt(n,src,tgt){
+  const D0=typeof D!=='undefined'?D:null;if(tgt)try{D=tgt;}catch(e){}
+  try{hurtDragon(n,src);}finally{if(D0)try{D=D0;}catch(e){}}
+}
+function e229Deep(x,y){try{return typeof inDeep==='function'&&inDeep(x,y);}catch(e){return false;}}
+function e229Ok(x,y){
+  if(!e229Deep(x,y))return false;
+  try{if(typeof LH!=='undefined'&&d2(x,y,LH.x,LH.y)<LH.r+140)return false;}catch(e){}
+  const m=E229.margin;
+  try{for(let a=0;a<8;a++)if(!inDeep(x+Math.cos(a*TAU/8)*m,y+Math.sin(a*TAU/8)*m))return false;}catch(e){return e229Deep(x,y);}
+  return true;
+}
+function e229HuntOk(d){
+  if(!d||(typeof G!=='undefined'&&(G.over||G.won)))return false;
+  const low=(d.alt||0)<.4||!!d.swim;
+  return low&&e229Deep(d.x,d.y);
+}
+function e229Ready(u){
+  if(!u||u._e229)return u;u._e229=1;u.ws=u.ws||'under';u.inside=u.ws==='under';u.t=u.t||0;u.cd=u.cd||2;u.face=u.face||1;
+  u.ang=u.ang||0;u.anim=u.anim||0;u.upT=u.upT||0;u.bite=u.bite||0;u.stuck=!!u.stuck;u.isBoss=1;
+  if(!u.hpX){u.hpX=1;const mul=(typeof bossHpMul==='function')?bossHpMul():1;const f=(u.hp&&u.maxHp)?u.hp/u.maxHp:1;
+    u.maxHp=Math.round((u.maxHp||270)*mul);u.hp=Math.max(1,Math.round(u.maxHp*f));}
+  return u;
+}
+function e229Spawn(at){
+  try{
+    if(typeof G!=='undefined'&&G.megaDown)return null;
+    if(typeof units!=='undefined'&&units.some(u=>u&&!u.dead&&u.kind==='megalodon'))return null;
+    let p=at;
+    if(!p){for(let t=0;t<60;t++){const q=(typeof seaPoint==='function')&&seaPoint(800,9e9,{deep:true,far:true});if(q&&e229Ok(q.x,q.y)){p=q;break;}}}
+    if(!p||!e229Deep(p.x,p.y))return null;
+    const u=mkSea('megalodon',p.x,p.y,{hp:270,maxHp:270,home:{x:p.x,y:p.y},ws:'under',inside:true,t:0,cd:2,state:'lurk',sub:1,isBoss:1});
+    e229Ready(u);E229.spawns++;
+    return u;
+  }catch(e){e229err(e);return null;}
+}
+function e229Get(){if(typeof units==='undefined')return null;return units.find(u=>u&&!u.dead&&u.kind==='megalodon')||null;}
+function e229Ensure(){
+  try{if(typeof scene!=='undefined'&&scene!=='play')return;if(typeof G!=='undefined'&&G.megaDown)return;if(e229Get())return;e229Spawn();}catch(e){e229err(e);}
+}
+function e229Beat(u){
+  if(typeof G!=='undefined'&&G.megaDown)return;if(G){G.megaDown=1;G.megaWins=(G.megaWins||0)+1;}E229.wins++;
+  try{float(u.x,u.y-140,'The megalodon is beaten! The deep is quiet now.','#7aff8a');
+    if(typeof showToast==='function')showToast('🦈 Megalodon beaten! It comes back at the next castle level');
+    if(typeof G!=='undefined')G.banner={text:'Megalodon beaten!',sub:'The Kraken Deep is quieter… for now.',t:3.2};}catch(e){e229err(e);}
+}
+function e229Move(u,tx,ty,sp,dt){
+  const a=Math.atan2(ty-u.y,tx-u.x);u.ang+=((typeof angDiff==='function')?angDiff(a,u.ang):(a-(u.ang||0)))*Math.min(1,3*dt);
+  const nx=u.x+Math.cos(u.ang||a)*sp*dt,ny=u.y+Math.sin(u.ang||a)*sp*dt;
+  if(e229Ok(nx,ny)||(e229Deep(nx,ny)&&!e229Ok(u.x,u.y))){u.x=nx;u.y=ny;u.face=Math.cos(u.ang||a)>0?1:-1;return Math.hypot(u.x-tx,u.y-ty)<24;}
+  u.ang=(u.ang||a)+1.2;u.tgt=null;return false;
+}
+function e229Upd(u,dt){
+  if(!u||u.dead||u.kind!=='megalodon')return;
+  if(typeof G!=='undefined'&&u._e229fc===G.fc)return;if(typeof G!=='undefined')u._e229fc=G.fc;
+  e229Ready(u);u.cd-=dt;u.t+=dt;u.anim=(u.anim||0)+dt*3;
+  const dr=e229Dr(u.x,u.y),hunt=e229HuntOk(dr),dd=dr?Math.hypot(dr.x-u.x,dr.y-u.y):1e9;
+  if(u.stuck){u.dz=(u.dz==null?8:u.dz)-dt;u.sub=0;u.ws='up';u.inside=false;
+    if(u.dz<=0){u.stuck=false;u.ws='under';u.inside=true;u.cd=R(3,5);u.hp=Math.max(u.hp,Math.round(u.maxHp*.4));
+      try{float(u.x,u.y-80,'The megalodon dives back into the deep!','#bfe6ff');}catch(e){}}
+    return;}
+  if(u.ws==='under'){u.inside=true;u.sub=1;let tx,ty,sp=55;
+    if(hunt&&dd<900){tx=dr.x;ty=dr.y;sp=dd<300?160:120;
+      if(!u.warn||G.t-u.warn>10){u.warn=G.t;try{float(dr.x,dr.y-110,'The deep is stirring…!','#9ad0ff');}catch(e){}}}
+    else if(u.hPrey&&!u.hPrey.dead&&!u.hPrey.gone){tx=u.hPrey.x;ty=u.hPrey.y;sp=100;
+      if(Math.hypot(u.x-tx,u.y-ty)<70){const pr=u.hPrey;if(pr.kind==='school'&&pr.n>0){pr.n=Math.max(0,pr.n-2);if(pr.n<=0)pr.dead=true;}else{pr.dead=true;pr.gone=true;}
+        if(typeof G!=='undefined'){G.hunts=G.hunts||{};G.hunts.megalodon=(G.hunts.megalodon||0)+1;}E211.hunts++;u.hPrey=null;u.full=R(40,80);u.hRest=R(2,5);
+        try{if(typeof puff==='function')puff(u.x,u.y,10,'rgba(220,240,255,',80,6);}catch(e){}}}
+    else{if(!u.tgt||Math.hypot(u.x-u.tgt.x,u.y-u.tgt.y)<40){const H=u.home||u;u.tgt={x:H.x+R(-700,700),y:H.y+R(-500,500)};}tx=u.tgt.x;ty=u.tgt.y;}
+    if(tx!=null)e229Move(u,tx,ty,sp,dt);
+    if(hunt&&dd<70&&u.cd<=0){u.ws='up';u.t=0;u.upT=3.2;u.inside=false;u.sub=0;u.bite=1.1;u.lunge=.4;E229.bursts++;
+      e229Hurt(8,'megalodon',dr);if(typeof G!=='undefined')G.shake=Math.max(G.shake||0,14);
+      try{if(typeof puff==='function')puff(u.x,u.y,28,'rgba(220,240,255,',220,12);
+        float(u.x,u.y-120,'A MEGALODON bursts from the deep! -8','#9ad0ff');
+        if(typeof SFX!=='undefined'&&SFX.play)SFX.play('worm',u.x,u.y,1);}catch(e){}}
+    return;}
+  // above the waves: lunges, then dives
+  u.upT-=dt;u.bite-=dt;if(dr)u.face=dr.x>u.x?1:-1;
+  if(hunt&&dd<140&&u.bite<=0){u.bite=1.5;u.lunge=.35;E229.bites++;e229Hurt(5,'megalodon',dr);
+    try{float(dr.x,dr.y-100,'CHOMP! -5','#9ad0ff');}catch(e){}}
+  u.lunge=Math.max(0,(u.lunge||0)-dt);
+  if(dr&&!e229HuntOk(dr)){u.upT=Math.min(u.upT,.2);}
+  if(u.hp<u.maxHp*.2&&!u.stuck){u.stuck=true;u.dz=8;u.ws='up';u.inside=false;
+    try{float(u.x,u.y-120,'The megalodon is dazed! Eat it!','#ffe08a');}catch(e){}return;}
+  if(u.upT<=0){u.ws='under';u.inside=true;u.cd=R(4,6);u.stuck=false;try{if(typeof puff==='function')puff(u.x,u.y,16,'rgba(220,240,255,',140,8);}catch(e){}}
+}
+function e229Draw(u){
+  const x=u.x,y=u.y,ang=u.ang||0,under=u.ws==='under'&&!u.stuck,gt=(typeof G!=='undefined'?G.t:0);
+  const col=u.stuck?'#6a7a8a':'#3a4a5c',lit=u.stuck?'#8a9aaa':'#5a6e82';
+  if(under){ell(x,y,96,34,`rgba(8,18,36,${.3+.1*Math.sin(gt*2)})`);
+    for(let i=0;i<3;i++){const ph=(gt*.7+i/3)%1;ctx.strokeStyle=`rgba(180,210,230,${.4*(1-ph)})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y,50+ph*70,18+ph*26,0,0,TAU);ctx.stroke();}
+    const w=Math.sin(gt*3)*3;poly([x-6,y,x+2+w,y-28,x+12,y],'#2a3848');poly([x+2+w,y-28,x+12,y,x+4,y],'#1e2a36');
+    return;}
+  const L=(u.lunge||0)>0?18:0;
+  ctx.save();ctx.translate(x,y);ctx.rotate(ang+(u.stuck?.55:0));
+  ell(L,8,118,36,'rgba(10,20,40,.35)');
+  ell(L,0,108,30,col);ell(L+10,-7,72,14,lit);ell(L+28,8,40,11,'#d0dbe4');
+  poly([L-8,2,L+6,-48,L+20,2],col);poly([L+6,-48,L+20,2,L+10,2],'#2a3848');
+  poly([L-4,8,L+16,28,L+22,8],'#2a3848');
+  ctx.save();ctx.translate(-100+L,0);poly([0,0,-36,-22,-24,0,-36,22],col);ctx.restore();
+  ell(L+78,-6,28,18,col);ell(L+92,-8,6,4,'#dce6ee');
+  ell(L+94,-8,2.6,2.6,'#111');
+  if(!u.stuck){ctx.fillStyle='#f7f4ea';for(const s of[-8,-3,3,8]){ctx.beginPath();ctx.moveTo(L+96,s);ctx.lineTo(L+108,s+3);ctx.lineTo(L+96,s+6);ctx.closePath();ctx.fill();}}
+  ctx.restore();
+  if(u.stuck){try{txt('dazed',x,y-70,13,'#ffe08a','center');}catch(e){}}
+  if(u.hp<u.maxHp)rect(x-40,y-86,80*Math.max(0,u.hp)/u.maxHp,5,'#e44');
+}
+
+try{
+  if(typeof HN_DIET==='object'&&!HN_DIET.megalodon)HN_DIET.megalodon={prey:['school','shark'],r:700};
+  if(typeof HN_WHO==='object')HN_WHO.megalodon='The megalodon';
+  if(typeof HN_NICE==='object')HN_NICE.megalodon='a megalodon';
+  if(typeof SEAHEAL==='object')SEAHEAL.megalodon=80;
+  if(typeof SEAPTS==='object')SEAPTS.megalodon=800;
+  if(typeof LVS_SRC==='object')LVS_SRC.megalodon=1;
+  if(typeof BC191==='object'&&BC191.bigSea&&BC191.bigSea.add)BC191.bigSea.add('megalodon');
+  if(typeof REGION_SUB==='object'&&REGION_SUB.deep&&REGION_SUB.deep.indexOf('Megalodon')<0)
+    REGION_SUB.deep='The GIANT SQUID — and a Megalodon in the depths';
+}catch(e){e229err(e);}
+
+{const _lb=typeof lvsBoss==='function'?lvsBoss:null;if(_lb)lvsBoss=function(u){return _lb(u)||!!(u&&u.kind==='megalodon');};}
+{const _is=initSea;initSea=function(){const r=_is.apply(this,arguments);try{if(typeof G!=='undefined')G.megaDown=0;e229Ensure();}catch(e){e229err(e);}return r;};}
+{const _us=updSea;updSea=function(dt){try{e229Ensure();const u=e229Get();if(u)e229Upd(u,dt);}catch(e){e229err(e);}return _us.apply(this,arguments);};}
+{const _uu=updSeaUnit;updSeaUnit=function(u,dt){if(u&&u.kind==='megalodon'){try{e229Upd(u,dt);}catch(e){e229err(e);}return;}return _uu.apply(this,arguments);};}
+{const _ds=drawSeaUnit;drawSeaUnit=function(u){if(u&&u.kind==='megalodon'){try{e229Draw(u);}catch(e){e229err(e);}return;}return _ds.apply(this,arguments);};}
+{const _hs=hurtSea;hurtSea=function(u,d,src){
+  if(u&&u.kind==='megalodon'&&!u.dead){
+    if(u.stuck){u.hp=Math.max(1,u.hp-d);if(u.hp<=1){u.hp=1;}return;}
+    u.hp-=d;u.hurtT=.2;if(u.hp<=u.maxHp*.18){u.stuck=true;u.dz=8;u.ws='up';u.inside=false;u.hp=Math.max(1,u.hp);
+      try{float(u.x,u.y-100,'The megalodon is dazed! Eat it!','#ffe08a');}catch(e){}}
+    return;}
+  return _hs.apply(this,arguments);
+};}
+{const _es=eatSea;eatSea=function(u){
+  if(u&&u.kind==='megalodon'){
+    if(!u.stuck){D.eatCD=.8;try{float(u.x,u.y-80,'Too fierce! Wear it down first','#ffd27a');}catch(e){}return;}
+    const r=_es.apply(this,arguments);
+    try{if(u.dead)e229Beat(u);}catch(e){e229err(e);}
+    return r;}
+  return _es.apply(this,arguments);
+};}
+{const _nl=nextLevel;nextLevel=function(){const w=(typeof G!=='undefined')?(G.megaWins||0):0;const r=_nl.apply(this,arguments);try{if(G){G.megaDown=0;G.megaWins=w;}}catch(e){}return r;};}
+
+// no parse-time spawn (world may not exist yet)
 function drawWorld(){
   const z=cam.z;ctx.setTransform(DPR*z,0,0,DPR*z,DPR*(VW/2-cam.x*z),DPR*(VH/2-cam.y*z));
   if(G.shake>0){ctx.translate(R(-G.shake,G.shake),R(-G.shake,G.shake));}
