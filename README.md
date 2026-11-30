@@ -1737,3 +1737,9 @@ The wizard-beat stacking attack bonus is unchanged (+10% on Easy). The same numb
 On a long two-player run, around castle level 23, lots of terrain and sprites could go blank even on a healthy machine. The cause was the High-graphics terrain-chunk cache: once 72 chunks were stored, `getChunk` evicted by the lowest `used` stamp, but a just-built chunk still had `used=0`, so it evicted itself, was never drawn, and left its 512px canvases behind. Two split-screen cameras fill that cap twice as fast. New terrain would keep being baked and thrown away, and Safari / iOS (and eventually any GPU) can then drop bitmap backing stores.
 
 The cache now stamps `used` and a per-frame generation before eviction, never evicts a chunk already used this frame, and recycles evicted and resized offscreen canvases instead of abandoning them. Both split-screen panes share one even buffer width so water and vignette canvases are not remade when the window is odd, and a two-player game is allowed 96 cached chunks so both views stay on screen. One-player games keep the old 72-slot cap, plus the same reuse. The same numbers apply after save and load.
+
+## Batch 212: in 2P, the volcano's 8-second lava refill ticks for both dragons
+
+In a two-player game the volcano's 8-second lava refill only counted down for one dragon. `updVolcano` ticked `D.lavaCD`, and `update()` pins `D` to the primary dragon (usually P1 if they are still up). Drinking and firing lava already ran per-dragon inside `updDragon`, so the other dragon could drink, but their cooldown never counted down. If the primary was down, the hole ran the other way.
+
+After the original refill tick, the game now also ticks `lavaCD` on every other live two-player dragon. One-player games are unchanged (`D` is the only dragon). Either dragon can drink, wait 8 seconds, and drink again, including when their clocks are staggered. The same numbers apply after save and load.

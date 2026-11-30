@@ -7356,3 +7356,17 @@ function lv217PrepBuf(){
     st.call(ctx,DPR,0,0,DPR,0,0);ctx.fillStyle='#120a06';ctx.fillRect(hw-2,0,4,H);ctx.fillStyle='rgba(255,210,120,.35)';ctx.fillRect(hw-.5,0,1,H);
     E204.ms=E204.ms*.9+(performance.now()-t0)*.1;return;}
   catch(e){e217err(e);return _sp.apply(this,arguments);}};}
+
+// ======================= queue 212: in 2P, the volcano's 8s lava refill ticks for both dragons =======================
+// Root cause: updVolcano only decrements D.lavaCD. In a 2-player game update() pins D to the primary
+// dragon (usually P1 if they are still up). lavaDrink and lavaFire already run per-dragon — updDragon
+// swaps D for each of TP.dr — so P2 gets their own lavaCD when they drink, but that cooldown never
+// counts down. If the primary is down, the same hole hits the other way. 1P is unchanged (D is the
+// only dragon). After the original updVolcano tick, also tick every other live 2P dragon. Marker: E212.
+const E212={v:1,err:null};
+function e212err(e){if(!E212.err)E212.err=String(e&&e.stack||e);}
+function lv212TickOther(dt){
+  try{if(typeof TP==='undefined'||!TP.on||!TP.dr)return;
+    for(let i=0;i<2;i++){const d=TP.dr[i];if(d&&d!==D)d.lavaCD=Math.max(0,(d.lavaCD||0)-dt);}}
+  catch(e){e212err(e);}}
+{const _uv=updVolcano;updVolcano=function(dt){const r=_uv.apply(this,arguments);try{lv212TickOther(dt);}catch(e){e212err(e);}return r;};}
