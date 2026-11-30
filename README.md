@@ -1779,3 +1779,12 @@ Trophy-flag crests are now mostly animals (wolf, lion, bear, stag, eagle, boar, 
 Defeated-enemy banners no longer pile up in a tight ring at the lair, where they used to overlap. Every trophy flag is planted on the northern mountains among the gold, nearest to the lair first, one per mountain sector, never covering another flag. When banners fly in all 24 sectors, you unlock the Mountains of Death achievement (once per save, including in two-player games).
 
 Mountains of Gold — full gold coverage of every northern mountain — now takes 1,000,000 banked gold, and the spill grows from the full lair pile up to that cap. A save that already earned the old 25,000-gold achievement keeps it. The same spread and the non-overlapping flags work after save and load, and on levels past 25.
+
+
+## Batch 218: carry Jarl James home for the Viking hoard
+
+After Jarl James is knocked out dizzy, either dragon can grab him and carry him the way they carry Princess Elizabeth. Fly him back to your lair and drop him there, and his entire Viking hoard pours into yours. Collecting it empties the hoard, and it builds again from later hire payments and each new castle level.
+
+He can never be eaten or killed. If the dragon falls (or you load a save mid-carry), he hurries back to Midgard, and the gold stays in his hoard until you deliver him. The same rules work in one-player and two-player games: either dragon can grab him, carry him, and deliver him.
+
+The Viking hoard now compounds every castle level and carries over instead of resetting, and it is saved with the game. A fresh new game starts him at home in his longhouse with a new starting hoard.

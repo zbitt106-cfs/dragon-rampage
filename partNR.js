@@ -7786,3 +7786,120 @@ m189SyncFlags=function(){if(!M189.sites)return;M189.tro=TROPHIES;M189.trn=TROPHI
     if(a.id==='m189gold'){a.how=`Bank ${M189.GF.toLocaleString('en-US')} gold: your hoard spills over the lair and gilds ALL the northern mountains`;a.prog=()=>[Math.round(m189F(achG('stash'))*100),100];}
     if(a.id==='m189death'){a.how=`Win ${M189.NEED} trophy banners from beaten champions and princes: they spread across the lair mountains, never overlapping, and fly over ALL the northern peaks`;a.prog=()=>[Math.min(TROPHIES.length,M189.NEED),M189.NEED];}
   }}catch(e){e216err(e);}return L;};if(typeof ACH!=='undefined'&&ACH.list)ACH.list=null;}
+// ======================= queue 218: carry defeated Jarl James to the lair for all Viking gold =======================
+// After Jarl James is knocked out dizzy, either dragon can grab and carry him (like Princess Elizabeth).
+// Dropping him at the lair awards ALL the Viking gold (his hoard) straight into the lair hoard and empties
+// the hoard so it can build again. He can never be eaten or killed; a fall (or a save/load mid-carry)
+// returns him to Midgard. Viking gold COMPOUNDS every castle level and carries over instead of resetting
+// (saved with the game). 1P and 2P. Marker: E218.
+const E218={v:1,err:null,grabs:0,drops:0,falls:0,paid:0,spillSkip:0,keep:null};
+function e218err(e){if(!E218.err)E218.err=String(e&&e.stack||e);}
+function e218Endow(lvl){return 150+25*Math.max(1,lvl||1);}
+function e218Carrier(){
+  try{if(typeof TP!=='undefined'&&TP&&TP.dr){for(let i=0;i<2;i++){const d=TP.dr[i];if(d&&d.jarl)return d;}}}catch(e){}
+  return (typeof D!=='undefined'&&D&&D.jarl)?D:null;
+}
+function e218ClearAll(){
+  try{if(typeof D!=='undefined'&&D)D.jarl=false;}catch(e){}
+  try{if(typeof TP!=='undefined'&&TP&&TP.dr){for(const d of TP.dr)if(d)d.jarl=false;}}catch(e){}
+}
+function e218Home(why){
+  try{
+    e218ClearAll();
+    const p=typeof jjDoor==='function'?jjDoor():{x:0,y:13100};
+    const u=typeof JJ!=='undefined'?JJ.u:null;
+    if(u){u.x=p.x;u.y=p.y+8;u.dizzy=0;u.dead=false;u.gone=false;u.eaten=false;u.hp=Math.max(u.hp||0,(u.maxHp||1)*.5);}
+    if(typeof JJ!=='undefined'){JJ.phase='flee';JJ.home=1;JJ.wind=0;JJ.dzT=0;}
+    if(why==='fall'){E218.falls++;if(typeof showToast==='function')showToast('🪓 Jarl James tumbled free and hurried back to Midgard!');}
+  }catch(e){e218err(e);}
+}
+function e218Near(d,u){
+  if(!d||!u)return false;
+  const mx=d.x+Math.cos(d.ang||0)*60,my=d.y+Math.sin(d.ang||0)*60;
+  return Math.hypot(d.x-u.x,d.y-u.y)<120||Math.hypot(mx-u.x,my-u.y)<110;
+}
+function e218CanGrab(d){
+  return !!(typeof G!=='undefined'&&G&&(typeof scene==='undefined'||scene==='play')&&!G.over&&!G.won&&d&&!d.jarl&&!d.princess&&!d.nrEgg
+    &&typeof JJ!=='undefined'&&JJ.phase==='dizzy'&&JJ.u&&!JJ.u.dead&&!JJ.u.gone&&e218Near(d,JJ.u));
+}
+function e218Grab(d){
+  try{
+    if(!e218CanGrab(d))return false;
+    d.jarl=true;JJ.phase='carried';JJ.dzT=1e9;
+    if(JJ.u){JJ.u.dizzy=1;JJ.u.dead=false;JJ.u.gone=false;JJ.u.x=d.x;JJ.u.y=d.y;}
+    E218.grabs++;
+    if(G)G.banner={text:'You grabbed Jarl James!',sub:'Fly him back to your lair (follow the gold arrow). His entire Viking hoard will pour into yours. He cannot be eaten or killed.',t:4};
+    if(typeof float==='function')float(d.x,d.y-80,'Jarl James: "Unhand me, wyrm! That gold is mine!"','#ffd0a0');
+    return true;
+  }catch(e){e218err(e);return false;}
+}
+function e218Deliver(d){
+  try{
+    if(!d||!d.jarl||!G||G.over)return false;
+    if(typeof d2==='function'?d2(d.x,d.y,LAIR.x,LAIR.y)>=130:Math.hypot(d.x-LAIR.x,d.y-LAIR.y)>=130)return false;
+    if(typeof jjInit==='function')jjInit();
+    const n=Math.max(0,Math.round(G.jjGold||0));
+    if(n>0){if(typeof hoardDrop==='function')hoardDrop(n,d.x,d.y);G.stash=(G.stash||0)+n;if(typeof float==='function')float(LAIR.x,LAIR.y-80,`Hoard +${n} gold! Jarl James's Viking treasure`,'#ffd84a');if(typeof sparkle==='function')sparkle(LAIR.x,LAIR.y,16);}
+    G.jjGold=0;E218.drops++;E218.paid+=n;d.jarl=false;
+    e218Home('deliver');
+    G.banner={text:"Jarl James's hoard is yours!",sub:n?`All ${n.toLocaleString('en-US')} Viking gold pours into your lair. His hoard will build again.`:'The hoard was empty. His treasure will build again.',t:4};
+    return true;
+  }catch(e){e218err(e);return false;}
+}
+
+// 218: the hoard is no longer spilled on a knockout — it is collected by carrying him to the lair
+{const _sp=jjSpill;jjSpill=function(){E218.spillSkip++;return;};}
+{const _dz=jjDizzy;jjDizzy=function(u){const r=_dz.apply(this,arguments);
+  try{if(G)G.banner={text:'Jarl James is knocked out dizzy!',sub:'Grab him (E / X / BITE) and fly him to your lair for ALL the Viking gold. He cannot be eaten or killed.',t:4};}catch(e){e218err(e);}
+  return r;};}
+
+// grab hooks: bite prefers the dizzy Jarl, the way it prefers the princess
+{const _tg=tryGrab;tryGrab=function(){try{if(e218CanGrab(D)&&e218Grab(D))return true;}catch(e){e218err(e);}return _tg.apply(this,arguments);};}
+{const _r=typeof tdGrabReady==='function'?tdGrabReady:null;
+  if(_r)tdGrabReady=function(){try{if(D&&D.jarl)return false;if(e218CanGrab(D))return true;}catch(e){e218err(e);}return _r.apply(this,arguments);};}
+
+// delivery at the lair (updGoal already runs for P2 with D pinned)
+{const _ug=updGoal;updGoal=function(dt){try{if(D&&D.jarl)e218Deliver(D);}catch(e){e218err(e);}return _ug.apply(this,arguments);};}
+
+// while carried, stay with the dragon and do not wake up
+{const _js=jjStep;jjStep=function(u,dt){try{
+    const c=e218Carrier();
+    if(c&&typeof JJ!=='undefined'&&JJ.phase==='carried'&&u){u.x=c.x;u.y=c.y;u.dizzy=1;u.dead=false;u.gone=false;JJ.dzT=1e9;return;}
+  }catch(e){e218err(e);}
+  return _js.apply(this,arguments);};}
+
+// 2P fall: he returns to Midgard (gold stays in his hoard)
+{const _f=typeof tpFall==='function'?tpFall:null;
+  if(_f)tpFall=function(i){let had=false,d=null;try{d=TP.dr[i];had=!!(d&&d.jarl);}catch(e){}
+    const r=_f.apply(this,arguments);
+    try{if(had){e218ClearAll();e218Home('fall');}}catch(e){e218err(e);}
+    return r;};}
+
+// 1P death / game-over is also a fall
+{const _hd=hurtDragon;hurtDragon=function(d,src){const r=_hd.apply(this,arguments);
+  try{if(G&&G.over&&e218Carrier())e218Home('fall');}catch(e){e218err(e);}return r;};}
+
+// the big lair arrow also points home while you carry him
+{const _la=typeof la155Carry==='function'?la155Carry:null;
+  if(_la)la155Carry=function(){try{if(D&&D.jarl)return 'Jarl James';}catch(e){}return _la.apply(this,arguments);};}
+
+// draw him hanging from the dragon; hide the world copy while carried
+{const _e218dj=drawJarl,_e218dd=drawDragon;
+  drawJarl=function(u){try{if(u&&typeof JJ!=='undefined'&&JJ.phase==='carried')return;}catch(e){}return _e218dj.apply(this,arguments);};
+  drawDragon=function(){const r=_e218dd.apply(this,arguments);
+    try{if(D&&D.jarl&&typeof JJ!=='undefined'&&JJ.u){const x=D.x,y=D.y,a=D.ang||0,h=typeof heightOf==='function'?heightOf():30;
+        const px=x+Math.cos(a)*30,py=y-h+Math.sin(a)*30+26;JJ.u.x=px;JJ.u.y=py;_e218dj(JJ.u);}}catch(e){e218err(e);}
+    return r;};}
+
+// Viking gold compounds every castle level and carries over instead of resetting
+{const _nl=nextLevel;nextLevel=function(){
+  E218.keep=Math.max(0,Math.round((G&&G.jjGold)||0));
+  try{return _nl.apply(this,arguments);}
+  finally{try{G.jjGold=(E218.keep||0)+e218Endow(G&&G.lvl);}catch(e){e218err(e);}E218.keep=null;}
+};}
+
+// mid-carry loads start at the lair; he goes home to Midgard; G.jjGold is already restored from the save
+{const _sa=svApply;svApply=function(d){const r=_sa.apply(this,arguments);try{e218ClearAll();}catch(e){e218err(e);}return r;};}
+{const _tl=typeof svToLair==='function'?svToLair:null;
+  if(_tl)svToLair=function(){const r=_tl.apply(this,arguments);try{e218ClearAll();}catch(e){}return r;};}
+{const _ng=newGame;newGame=function(){const r=_ng.apply(this,arguments);try{e218ClearAll();}catch(e){}return r;};}
