@@ -1827,3 +1827,9 @@ Cartoony weasels now live in the forests and fields. They scurry and flee from e
 Every predator species with a diet actually hunts its prey: land animals, birds of prey, ocean hunters, wild dragons, weasels, and vultures. The same hunt behavior works in one-player and two-player games.
 
 A new water mini boss, the megalodon, lives only in the Kraken Deep. It chases a low or swimming dragon the way the giant sand worm does in the desert, then bursts up and chomps. Coastal shallows, lakes and rivers are safe. It works identically for both dragons in two-player games, and it is family-friendly — no gore. When worn down it is dazed and can be eaten; it comes back at the next castle level.
+
+## Batch 232A: the Eastern Empire — peninsula, walls, and a locked crossing
+
+East of the Sapphire Coast a wide stretch of sea leads to a new final region: the Eastern Empire, a peninsula sticking east into the ocean. The city streams in while you fly, with no loading pause. Three concentric curtain walls ring a packed imperial city of buildings, soldiers and civilians, with scorpion towers on the walls (ballista bolts, cartoony, no gore), Emperor Teddy's fortress at the centre, and an imperial harbor on the west shore. Entity caps, cull and LOD keep it running on iPhone and in two-player games.
+
+Before castle level 5, when the first prince comes, the crossing turns either dragon back gently — not a death. From level 5 the way is open.
