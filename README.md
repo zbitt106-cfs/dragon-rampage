@@ -1843,3 +1843,7 @@ Emperor Teddy is the toughest boss in the game: a five-shot gold crossbow, a gol
 ## Batch 233: the Empire runs off the east edge, a vibrant city forever
 
 The Eastern Empire's land now runs continuously off the east map edge — in the world, the zoomed-out map view, and the minimap — with no strip of deep sea past the peninsula. Both arms of every U wall reach that east edge and enclose the bands, which are filled with dense city. The whole Empire land is developed: paved streets and plazas, fountains, estates and gardens, with only a thin beach at the waterline and no bare sand. Crowds, market stalls, colorful banners and awnings, carts and gardens make it a real, vibrant empire. Past the east edge, faded estates, villas, markets and a light haze keep the imperial city appearing to go on forever. Entity caps, cull and LOD keep it smooth on iPhone and in two-player games.
+
+## Batch 234: more life in the Viking lands
+
+Midgard is busier: more Viking patrols around the settlements, civilian villagers, livestock in the pastures (sheep, cattle, pigs, chickens and goats), wildlife — predators and prey — roaming the island, birds over the fjords and pines, and fish schools in the coastal waters. Entity caps, distance cull and LOD keep it smooth on iPhone and in two-player games. Existing wooden homes and household crews are unchanged.

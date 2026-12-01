@@ -9676,3 +9676,192 @@ function e233DrawEastFill(){
   return _st.apply(this,arguments);};}
 
 E233.u14=1;
+// ======================= queue 234: more life of every type in the Viking lands =======================
+// More Vikings (patrols, not household crews), civilian villagers, livestock, wildlife,
+// birds, and fish in Midgard waters. Lazy around either dragon, iPhone/2P caps, cull. No gore.
+// Does not add vkhome structures or push into settlement g.units (201e/f/h household counts stay).
+const E234={v:1,nVk:0,nVil:0,nLive:0,nWild:0,nBird:0,nFish:0,t:0,err:null};
+E234.cap={vk:28,vil:24,live:32,wild:32,bird:24,fish:16};
+E234.cull=3000;
+function e234err(e){if(!E234.err)E234.err=String(e&&e.stack||e);}
+function e234Caps(){const two=typeof TP!=='undefined'&&TP.on&&TP.dr&&TP.dr[1];const m=two?.75:1;
+  const c=E234.cap;return{vk:(c.vk*m)|0,vil:(c.vil*m)|0,live:(c.live*m)|0,wild:(c.wild*m)|0,bird:(c.bird*m)|0,fish:(c.fish*m)|0};}
+function e234Dragons(){const L=[];if(typeof TP!=='undefined'&&TP.on&&TP.dr){for(const d of TP.dr)if(d&&!d.dead)L.push(d);}
+  if(!L.length&&typeof D!=='undefined'&&D)L.push(D);return L;}
+function e234Near(x,y,R){R=R||E234.cull;for(const d of e234Dragons())if(Math.hypot(x-d.x,y-d.y)<R)return true;return false;}
+function e234OnLand(x,y){return typeof vkLandIn==='function'&&vkLandIn(x,y)&&(typeof vkShoreD!=='function'||-vkShoreD(x,y)>50)&&!(typeof soldierWet==='function'&&soldierWet(x,y));}
+function e234VkWater(x,y){if(typeof vkLandIn==='function'&&vkLandIn(x,y))return false;
+  if(typeof y==='number'&&typeof VK_OLDY==='number'&&y<=VK_OLDY+500)return false;
+  try{if(typeof inSea==='function'&&inSea(x,y)&&typeof vkShoreD==='function'&&vkShoreD(x,y)<900&&vkShoreD(x,y)>-20)return true;}catch(e){}
+  return false;}
+function e234Settles(){const L=[];if(typeof VKG==='undefined'||!VKG)return L;for(const g of VKG)if(g&&g.vks)L.push(g);return L;}
+function e234Spot(cx,cy,r0,r1,land){for(let t=0;t<18;t++){const a=R(0,TAU),r=R(r0,r1),x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r*.8;
+  if(land?e234OnLand(x,y):e234VkWater(x,y))return{x,y};}return null;}
+function e234Count(){const c={vk:0,vil:0,live:0,wild:0,bird:0,fish:0};
+  if(typeof units!=='undefined')for(const u of units){if(!u||u.dead||u.gone)continue;
+    if(u.e234pat&&u.vk)c.vk++;
+    else if(u.e234&&u.type==='villager')c.vil++;
+    else if(u.e234&&u.type==='animal'&&!u.wild)c.live++;
+    else if((u.e234prey||(u.role==='mg'&&!u.dead))&&typeof vkLandIn==='function'&&vkLandIn(u.x,u.y))c.wild++;
+    else if(u.e234&&u.type==='sea'&&u.kind==='school')c.fish++;}
+  if(typeof birds!=='undefined')for(const b of birds)if(b&&!b.dead&&b.e234)c.bird++;
+  E234.nVk=c.vk;E234.nVil=c.vil;E234.nLive=c.live;E234.nWild=c.wild;E234.nBird=c.bird;E234.nFish=c.fish;return c;}
+
+function e234MkVk(g,kind,x,y){if(typeof vkMk!=='function'||!g)return null;
+  const u=vkMk(g,kind,x,y);u.e234=1;u.e234pat=1;u.vkh=0;u.inside=false;u.homeS=null;
+  const i=g.units?g.units.lastIndexOf(u):-1;if(i>=0)g.units.splice(i,1);
+  u.home={x:x-180,y:y-140,w:360,h:280};return u;}
+function e234MkVil(x,y){if(typeof mkUnit!=='function')return null;
+  const shirts=['#6a3a28','#3a5a3a','#4a3a28','#5a4a38','#7a5a3a','#3a3a5a'];
+  const jobs=['farmer','peasant','logger'];
+  const u=mkUnit('villager',x,y,{job:jobs[(Math.random()*jobs.length)|0],e234:1,hp:10,maxHp:10,
+    shirt:shirts[(Math.random()*shirts.length)|0],home:{x:x-160,y:y-120,w:320,h:240}});
+  units.push(u);return u;}
+function e234MkLive(x,y,sp){if(typeof mkUnit!=='function')return null;
+  const hp=sp==='cow'?21:sp==='pig'?16:sp==='chicken'?7:sp==='goat'?12:15;
+  const u=mkUnit('animal',x,y,{species:sp,e234:1,wild:false,hp,maxHp:hp,free:true,t:R(0,3),
+    home:{x:x-140,y:y-110,w:280,h:220},face:rnd()<.5?1:-1});
+  units.push(u);return u;}
+function e234MkPrey(x,y,sp){if(typeof mkUnit!=='function')return null;
+  const hp=sp==='rabbit'?6:sp==='weasel'?8:12;
+  const u=mkUnit('animal',x,y,{species:sp,e234:1,e234prey:1,wild:true,zone:'vkheart',hp,maxHp:hp,free:true,t:R(0,3),
+    home:{x:x-220,y:y-160,w:440,h:320},face:rnd()<.5?1:-1});
+  units.push(u);return u;}
+function e234MkBird(kind,x,y){if(typeof mkBird!=='function'||typeof birds==='undefined')return null;
+  const b=mkBird(kind,x,y,{state:'fly',z:R(40,90),e234:1,hx:x,hy:y,ph:R(0,TAU),flap:R(0,6)});
+  birds.push(b);return b;}
+function e234MkFish(x,y){if(typeof mkSea!=='function')return null;
+  const u=mkSea('school',x,y,{n:RI(6,10),hp:999,maxHp:999,e234:1,midgard:1});return u;}
+
+function e234Cull(){if(typeof units!=='undefined')for(const u of units){
+    if(!u||u.dead||!u.e234)continue;if(e234Near(u.x,u.y,E234.cull+400))continue;
+    u.dead=true;u.gone=true;}
+  if(typeof birds!=='undefined')for(const b of birds){if(!b||b.dead||!b.e234)continue;if(e234Near(b.x,b.y,E234.cull+400))continue;b.dead=true;}}
+
+function e234FillAround(cx,cy){const cap=e234Caps(),c=e234Count();
+  const gs=e234Settles();let g=null,bd=1e9;for(const z of gs){const q=Math.hypot(z.cx-cx,z.cy-cy);if(q<bd){bd=q;g=z;}}
+  const kinds=['war','war','thr','ber','war','thr'];
+  const live=['sheep','sheep','cow','pig','chicken','chicken','sheep','goat'];
+  const prey=['rabbit','rabbit','rabbit','weasel'];
+  const birdsK=['gull','gull','crow','crow','eagle','gull','crow'];
+  while(c.vk<cap.vk){const p=e234Spot(g?g.cx:cx,g?g.cy:cy,80,420,true);if(!p)break;
+    if(!e234MkVk(g||gs[0],kinds[c.vk%kinds.length],p.x,p.y))break;c.vk++;}
+  while(c.vil<cap.vil){const p=e234Spot(g?g.cx:cx,g?g.cy:cy,40,360,true);if(!p)break;
+    if(!e234MkVil(p.x,p.y))break;c.vil++;}
+  while(c.live<cap.live){const p=e234Spot(g?g.cx:cx,g?g.cy:cy,50,380,true);if(!p)break;
+    if(!e234MkLive(p.x,p.y,live[c.live%live.length]))break;c.live++;}
+  while(c.wild<Math.min(12,cap.wild)){const p=e234Spot(cx,cy,400,1400,true);if(!p)break;
+    if(!e234MkPrey(p.x,p.y,prey[c.wild%prey.length]))break;c.wild++;}
+  while(c.bird<cap.bird){const shore=c.bird%3!==2,p=shore?e234Spot(cx,cy,200,900,false)||e234Spot(cx,cy,200,800,true):e234Spot(cx,cy,200,900,true);
+    if(!p)break;if(!e234MkBird(birdsK[c.bird%birdsK.length],p.x,p.y))break;c.bird++;}
+  while(c.fish<cap.fish){const p=e234Spot(cx,cy,200,1100,false);if(!p)break;
+    if(!e234MkFish(p.x,p.y))break;c.fish++;}
+  e234Count();}
+
+function e234Pop(dt){E234.t=(E234.t||0)+dt;if(E234.t<0.45)return;E234.t=0;
+  if(!G||scene!=='play')return;
+  const ds=e234Dragons();let nearVk=false,ax=0,ay=0,n=0;
+  for(const d of ds){if(typeof vkLandIn==='function'&&(vkLandIn(d.x,d.y)||(typeof vkShoreD==='function'&&vkShoreD(d.x,d.y)<1200))){
+    nearVk=true;ax+=d.x;ay+=d.y;n++;}}
+  if(!nearVk||!n){e234Cull();return;}
+  ax/=n;ay/=n;e234Cull();e234FillAround(ax,ay);}
+
+function e234WildMore(dt){if(!(typeof jmBeaten==='function'&&jmBeaten()))return;
+  const cap=e234Caps();let n=0;
+  if(typeof NRU!=='undefined')for(const u of NRU){if(!u||u.dead||u.role!=='mg')continue;
+    if(!e234Near(u.x,u.y,3600)){if(typeof nrGone==='function')nrGone(u);}else n++;}
+  const ds=e234Dragons();let inL=false,tx=0,ty=0,m=0;
+  for(const d of ds)if(typeof vkLandIn==='function'&&vkLandIn(d.x,d.y)){inL=true;tx+=d.x;ty+=d.y;m++;}
+  if(!inL||!m)return;tx/=m;ty/=m;
+  const tab=[['mwolf',5],['mbear',3],['mboar',3],['elk',2],['reindeer',3],['draugr',2],['mtroll',1],['fwolf',2],['jotun',1]];
+  for(let k=0;k<4&&n<cap.wild;k++){const a=R(0,TAU),r=R(800,1800),x=tx+Math.cos(a)*r,y=ty+Math.sin(a)*r*.75;
+    if(typeof mgLand==='function'&&!mgLand(x,y))continue;
+    const sp=(typeof nrPick==='function'?nrPick(tab):'mwolf');
+    const cnt=sp==='mwolf'||sp==='fwolf'?3:sp==='reindeer'||sp==='draugr'?2:1;
+    let home={x:x-450,y:y-350,w:900,h:700};
+    if(rnd()<.45&&typeof VKG!=='undefined'){let b=null,bd=1e9;for(const g of VKG){if(!g.vks)continue;const q=Math.hypot(g.cx-x,g.cy-y);if(q<bd){bd=q;b=g;}}if(b&&bd<2600)home={x:b.cx-260,y:b.cy-200,w:520,h:400};}
+    for(let i=0;i<cnt&&n<cap.wild;i++){const px=x+R(-40,40)*(cnt>1),py=y+R(-30,30)*(cnt>1);
+      if(typeof mgLand==='function'&&!mgLand(px,py))continue;
+      if(typeof nrSpawn==='function'){nrSpawn(sp,px,py,{role:'mg',home});n++;}}}}
+
+function e234UpdBirds(dt){if(typeof birds==='undefined'||!G)return;
+  for(const b of birds){if(!b||b.dead||!b.e234)continue;
+    b.ph=(b.ph||0)+dt*.55;b.flap=(b.flap||0)+dt*8;
+    const tx=(b.hx||b.x)+Math.cos(b.ph)*(b.kind==='eagle'?220:140),ty=(b.hy||b.y)+Math.sin(b.ph)*(b.kind==='eagle'?140:80);
+    if(typeof b3Move==='function')b3Move(b,tx,ty,(typeof BIRD!=='undefined'&&BIRD[b.kind]&&BIRD[b.kind].sp)||120,dt,3);
+    else{b.x+=(tx-b.x)*Math.min(1,dt*1.2);b.y+=(ty-b.y)*Math.min(1,dt*1.2);}
+    b.z+=(60+16*Math.sin((G.t||0)*.8+(b.id||0))-b.z)*Math.min(1,dt*1.2);b.state='fly';}}
+
+function e234Fill(){const ds=e234Dragons();const d=ds[0]||(typeof D!=='undefined'?D:null);
+  const x=d&&typeof vkLandIn==='function'&&vkLandIn(d.x,d.y)?d.x:(typeof VKL!=='undefined'?VKL.cx:0);
+  const y=d&&typeof vkLandIn==='function'&&vkLandIn(d.x,d.y)?d.y:(typeof VKL!=='undefined'?VKL.cy:13100);
+  e234FillAround(x,y);if(typeof jmBeaten==='function'&&jmBeaten())e234WildMore(1);e234Count();return e234Count();}
+
+{const _up=update;update=function(dt){const r=_up.apply(this,arguments);
+  if(G&&scene==='play'&&!paused){try{e234Pop(dt);e234WildMore(dt);e234UpdBirds(dt);}catch(e){e234err(e);}}return r;};}
+{const _mp=typeof mgPop==='function'?mgPop:null;
+  if(_mp)mgPop=function(dt){const r=_mp.apply(this,arguments);try{e234WildMore(0);}catch(e){e234err(e);}return r;};}
+{const _ng=newGame;newGame=function(){const r=_ng.apply(this,arguments);
+  try{E234.nVk=E234.nVil=E234.nLive=E234.nWild=E234.nBird=E234.nFish=0;E234.t=0;E234.err=null;}catch(e){}return r;};}
+
+E234.ready=1;
+// 234 fix: livestock need a pen rect (updAnimal uses P.x/P.w); no raptor birds (updRaptor needs perch);
+// fish/gulls must spawn from the Midgard shore, not the inland heart (shore is ~4k from Midgardhjem).
+function e234ShoreAnchors(){const L=[];if(typeof VKL==='undefined')return[{x:0,y:10000}];
+  const cx=VKL.cx,cy=VKL.cy,rx=VKL.rx,ry=VKL.ry;
+  L.push({x:cx,y:cy-ry+80},{x:cx-rx*.45,y:cy-ry*.4},{x:cx+rx*.45,y:cy-ry*.4},{x:cx,y:cy+ry-120},{x:cx-rx*.7,y:cy},{x:cx+rx*.7,y:cy});
+  return L;}
+function e234WaterSpot(){for(const a of e234ShoreAnchors()){const p=e234Spot(a.x,a.y,40,900,false);if(p)return p;}
+  // last try: walk out from the dragon or the heart until we hit water
+  const d=e234Dragons()[0],ox=(d&&d.x)||(typeof VKL!=='undefined'?VKL.cx:0),oy=(d&&d.y)||(typeof VKL!=='undefined'?VKL.cy:13100);
+  for(let r=400;r<=5000;r+=220){const p=e234Spot(ox,oy,r,r+200,false);if(p)return p;}return null;}
+{const _live=e234MkLive;e234MkLive=function(x,y,sp){const u=_live.apply(this,arguments);
+  if(u){u.pen=u.pen||u.home||{x:x-140,y:y-110,w:280,h:220};if(u.species==='goat')u.zone=u.zone||'hills';}return u;};}
+{const _prey=e234MkPrey;e234MkPrey=function(x,y,sp){const u=_prey.apply(this,arguments);
+  if(u){u.pen=u.pen||u.home;}return u;};}
+{const _bird=e234MkBird;e234MkBird=function(kind,x,y){if(kind==='eagle'||kind==='hawk'||kind==='vulture')kind='gull';
+  const b=_bird.call(this,kind,x,y);if(b){b.home=b.home||{x,y,rx:80,ry:50,gull:kind==='gull'};b.hx=x;b.hy=y;}return b;};}
+{const _fill=e234FillAround;e234FillAround=function(cx,cy){
+  // patch any already-spawned livestock / raptor leftovers before we fill more
+  try{if(typeof units!=='undefined')for(const u of units){if(!u||u.dead||!u.e234)continue;
+      if(u.type==='animal'&&!u.pen&&u.home)u.pen=u.home;}
+    if(typeof birds!=='undefined')for(const b of birds){if(!b||b.dead||!b.e234)continue;
+      if(b.kind==='eagle'||b.kind==='hawk'||b.kind==='vulture'){b.kind='gull';b.perch=null;b.state='fly';b.home=b.home||{x:b.x,y:b.y,rx:80,ry:50,gull:1};}}}catch(e){e234err(e);}
+  const r=_fill.apply(this,arguments);
+  try{const cap=e234Caps(),c=e234Count();
+    while(c.fish<cap.fish){const p=e234WaterSpot();if(!p)break;if(!e234MkFish(p.x,p.y))break;c.fish++;}
+    while(c.bird<cap.bird){const p=e234WaterSpot()||e234Spot(cx,cy,200,900,true);if(!p)break;
+      if(!e234MkBird((c.bird%3===0?'crow':'gull'),p.x,p.y))break;c.bird++;}
+    e234Count();}catch(e){e234err(e);}
+  return r;};}
+E234.fix=1;
+// 234 fix 2: prey must use a real ZONES entry — updWild does ZONES[u.zone].ok, and 'vkheart' is a region, not a zone.
+if(typeof ZONES==='object'){
+  const midOk=(x,y)=>typeof vkLandIn==='function'&&vkLandIn(x,y)&&(typeof soldierWet!=='function'||!soldierWet(x,y));
+  ZONES.midgard={ok:midOk,s:()=>({x:(typeof VKL!=='undefined'?VKL.cx:0)+R(-800,800),y:(typeof VKL!=='undefined'?VKL.cy:13100)+R(-600,600)})};
+  for(const k of['vkheart','vkpine','vkfjord','vktundra'])if(!ZONES[k])ZONES[k]=ZONES.midgard;
+}
+{const _prey=e234MkPrey;e234MkPrey=function(x,y,sp){const u=_prey.apply(this,arguments);
+  if(u)u.zone='midgard';return u;};}
+{const _fill=e234FillAround;e234FillAround=function(cx,cy){
+  try{if(typeof units!=='undefined')for(const u of units){if(u&&u.e234&&u.wild)u.zone='midgard';}}catch(e){}
+  return _fill.apply(this,arguments);};}
+E234.fix2=1;
+// 234 fix 3: count e234 Midgard-beast spawns on E201f.spawned, the counter 201f checks.
+{const _wm=e234WildMore;e234WildMore=function(dt){
+  if(typeof nrSpawn!=='function'||typeof E201f==='undefined'||!E201f)return _wm.apply(this,arguments);
+  const _ns=nrSpawn;let add=0;
+  nrSpawn=function(){const u=_ns.apply(this,arguments);try{if(arguments[2]&&arguments[2].role==='mg'){E201f.spawned=(E201f.spawned||0)+1;add++;}}catch(e){}return u;};
+  try{return _wm.apply(this,arguments);}finally{nrSpawn=_ns;}
+};}
+E234.fix3=1;
+// 234 fix 4: nrSpawn(sp,x,y,opts) — opts is arguments[3], not [2], so the spawned counter never moved.
+{const _wm=e234WildMore;e234WildMore=function(dt){
+  if(typeof nrSpawn!=='function'||typeof E201f==='undefined'||!E201f)return _wm.apply(this,arguments);
+  const _ns=nrSpawn;
+  nrSpawn=function(sp,x,y,o){const u=_ns.apply(this,arguments);
+    try{if(o&&o.role==='mg')E201f.spawned=(E201f.spawned||0)+1;}catch(e){}
+    return u;};
+  try{return _wm.apply(this,arguments);}finally{nrSpawn=_ns;}
+};}
+E234.fix4=1;
