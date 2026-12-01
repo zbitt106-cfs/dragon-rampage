@@ -8934,3 +8934,529 @@ function e232Push(){if(e232Open())return;try{const ds=e232Ds();for(const d of ds
 {const _t=e232Tick;e232Tick=function(dt){const r=_t.apply(this,arguments);try{e232Push();}catch(e){e232err(e);}return r;};}
 {const _d=e232Draw;e232Draw=function(){try{if(!e232Open()){const z=cam.z,vw=VW/z,vh=VH/z,x0=cam.x-vw/2-80,y0=cam.y-vh/2-80,x1=cam.x+vw/2+80,y1=cam.y+vh/2+140,Lx=e232LockX(),yA=E232.cy-E232.ry-700,yB=E232.cy+E232.ry+700;
   if(x1>Lx-40&&x0<Lx+40&&y1>yA&&y0<yB){ctx.save();ctx.strokeStyle='rgba(220,190,100,'+(0.35+0.2*Math.sin((G&&G.t||0)*3))+')';ctx.lineWidth=6;ctx.setLineDash([16,12]);ctx.beginPath();ctx.moveTo(Lx,Math.max(y0,yA));ctx.lineTo(Lx,Math.min(y1,yB));ctx.stroke();ctx.setLineDash([]);ctx.restore();}}}catch(e){e232err(e);}return _d.apply(this,arguments);};}
+// E232B Eastern Empire Batch B: Emperor Teddy (toughest boss, 5-shot xbow, sword+shield,
+// never harmed), KO/carry, 1,000,000 gold ransom, soldiers chase incl. boats (u12),
+// princes and trade ships depart from the Imperial Harbor (u6, u13).
+const E232B={v:'B',err:null,ransom:1000000,dizzy:30,floor:.12,flee:.22,
+  xbN:5,xbSpread:.14,xbDmg:10,xbRange:520,xbSp:540,xbCd:[2.6,3.4],
+  reach:78,atkCd:.85,trigR:720,leash:980,
+  capBoat:6,capChase:40,boats:[],ann:0,paid:0,grabs:0,falls:0};
+function e232berr(e){try{E232B.err=String((e&&e.message)||e).slice(0,180);}catch(_e){}}
+function e232Harbor(){return {x:E232.cx-E232.wr[0]-110,y:E232.cy};}
+function e232TeddyStats(){const l=Math.max(1,(G&&G.lvl)||1),ez=!!(G&&G.easy);
+  return{hp:Math.round(Math.min(3200,1200+200*(l-1))*(ez?.75:1)),dmg:Math.round(Math.min(40,18+2.8*(l-1))*(ez?.7:1)),
+    atkCd:E232B.atkCd,sp:112,xb:E232B.xbDmg};}
+function e232Carrier(){try{if(typeof TP!=='undefined'&&TP&&TP.dr){for(let i=0;i<2;i++){const d=TP.dr[i];if(d&&d.teddy)return d;}}}catch(e){}
+  return (typeof D!=='undefined'&&D&&D.teddy)?D:null;}
+function e232ClearTeddy(){try{if(typeof D!=='undefined'&&D)D.teddy=false;}catch(e){}
+  try{if(typeof TP!=='undefined'&&TP&&TP.dr){for(const d of TP.dr)if(d)d.teddy=false;}}catch(e){}}
+function e232FortDoor(){return {x:E232.cx,y:E232.cy+46};}
+
+function e232TeddyEnsure(){
+  try{
+    if(!E232||!E232.ready){if(typeof e232Force==='function')e232Force();}
+    if(E232B.u&&!E232B.u.dead){if(units.indexOf(E232B.u)<0)units.push(E232B.u);return E232B.u;}
+    const S=e232TeddyStats(),p=e232FortDoor();
+    const u=mkUnit('knight',p.x,p.y,{hp:S.hp,maxHp:S.hp,atk:.6,isTeddy:1,e232:1,born:G&&G.t||0,anim:0,face:-1,colr:'#8a1020'});
+    u.dead=false;u.gone=false;u.eaten=false;u.dizzy=0;u.shieldT=0;u.shCD=0;u.xbT=0;u.xbShow=0;u.swing=0;
+    if(units.indexOf(u)<0)units.push(u);
+    E232B.u=u;E232B.phase='fight';E232B.hp=u.hp;E232B.maxHp=u.maxHp;E232B.dzT=0;E232B.atkT=0;E232B.xbT=0.8;E232B.calmT=0;
+    return u;
+  }catch(e){e232berr(e);return null;}}
+function e232TeddyHome(why){
+  try{
+    e232ClearTeddy();
+    const p=e232FortDoor(),u=E232B.u;
+    if(u){u.x=p.x;u.y=p.y;u.dizzy=0;u.dead=false;u.gone=false;u.eaten=false;u.hp=Math.max(u.hp||0,u.maxHp*.5);u.shieldT=0;}
+    E232B.phase='fight';E232B.dzT=0;E232B.boats.length=0;
+    if(why==='fall'){E232B.falls++;if(typeof showToast==='function')showToast('👑 Emperor Teddy tumbled free and returned to his fortress!');}
+  }catch(e){e232berr(e);}}
+function e232TeddyDizzy(u){
+  u=u||E232B.u;if(!u)return;
+  E232B.phase='dizzy';E232B.dzT=E232B.dizzy;u.dizzy=1;u.dead=false;u.gone=false;u.eaten=false;
+  if(G)G.banner={text:'Emperor Teddy is knocked out!',sub:'Grab him. Return to lair.',t:4};
+  if(typeof float==='function')float(u.x,u.y-90,'Emperor Teddy: "You... dare...?"','#ffe0a0');}
+function e232NearTeddy(d,u){
+  if(!d||!u)return false;
+  const mx=d.x+Math.cos(d.ang||0)*60,my=d.y+Math.sin(d.ang||0)*60;
+  return Math.hypot(d.x-u.x,d.y-u.y)<120||Math.hypot(mx-u.x,my-u.y)<110;}
+function e232CanGrab(d){
+  return !!(G&&(typeof scene==='undefined'||scene==='play')&&!G.over&&!G.won&&d&&!d.teddy&&!d.jarl&&!d.princess&&!d.nrEgg
+    &&E232B.phase==='dizzy'&&E232B.u&&!E232B.u.dead&&!E232B.u.gone&&e232NearTeddy(d,E232B.u));}
+function e232Grab(d){
+  try{
+    if(!e232CanGrab(d))return false;
+    d.teddy=true;E232B.phase='carried';E232B.dzT=1e9;E232B.grabs++;
+    if(E232B.u){E232B.u.dizzy=1;E232B.u.dead=false;E232B.u.gone=false;E232B.u.x=d.x;E232B.u.y=d.y;}
+    if(G)G.banner={text:'You grabbed Emperor Teddy!',sub:'Return to lair.',t:4};
+    if(typeof float==='function')float(d.x,d.y-80,'Emperor Teddy: "Unhand your emperor, wyrm!"','#ffe0a0');
+    return true;
+  }catch(e){e232berr(e);return false;}}
+function e232Deliver(d){
+  try{
+    if(!d||!d.teddy||!G||G.over)return false;
+    if((typeof d2==='function'?d2(d.x,d.y,LAIR.x,LAIR.y):Math.hypot(d.x-LAIR.x,d.y-LAIR.y))>=130)return false;
+    const n=E232B.ransom;G.stash=(G.stash||0)+n;E232B.paid+=n;d.teddy=false;
+    if(typeof hoardDrop==='function')hoardDrop(n,d.x,d.y);
+    if(typeof float==='function')float(LAIR.x,LAIR.y-80,'Hoard +1,000,000 gold! Emperor Teddy\'s ransom','#ffd84a');
+    if(typeof sparkle==='function')sparkle(LAIR.x,LAIR.y,16);
+    e232TeddyHome('deliver');
+    G.banner={text:"Emperor Teddy's ransom is paid!",sub:'+1,000,000 gold pours into your lair. He is never harmed.',t:4};
+    return true;
+  }catch(e){e232berr(e);return false;}}
+
+function e232TeddyFireXb(u,T){
+  const a=Math.atan2((T.y-(T.alt?0:0))-u.y,T.x-u.x),n=E232B.xbN,sp=E232B.xbSpread,dmg=E232B.xbDmg;
+  u.xbShow=1;u.xbAim=a;u.face=T.x>=u.x?1:-1;
+  for(let i=0;i<n;i++){
+    if(typeof hmXbFire==='function')hmXbFire(u,a+(i-(n-1)/2)*sp,dmg);
+    else if(typeof projs!=='undefined'){const ang=a+(i-(n-1)/2)*sp,s=E232B.xbSp;
+      projs.push({kind:'arrow',xb:1,e232:1,x:u.x,y:u.y-8,z:18,vx:Math.cos(ang)*s,vy:Math.sin(ang)*s,tz:(typeof heightOf==='function'?heightOf():0)+15,life:1.3,dmg,z0:18});}
+  }
+  E232B.xbT=E232B.xbCd[0]+Math.random()*(E232B.xbCd[1]-E232B.xbCd[0]);
+  if(typeof SFX!=='undefined')try{SFX.play('arrow',u.x,u.y,.85);}catch(e){}}
+function e232TeddyStep(u,dt){
+  if(!u||E232B.phase==='carried'){if(u){const c=e232Carrier();if(c){u.x=c.x;u.y=c.y;u.dizzy=1;u.dead=false;u.gone=false;}E232B.dzT=1e9;}return;}
+  if(E232B.phase==='dizzy'){u.anim=0;u.dizzy=1;E232B.dzT-=dt;if(E232B.dzT<=0){u.dizzy=0;u.hp=Math.max(u.hp,u.maxHp*.5);E232B.phase='fight';
+    if(typeof float==='function')float(u.x,u.y-90,'Emperor Teddy: "I still stand!"','#ffe0a0');}return;}
+  const T=typeof e232AimAt==='function'?e232AimAt(u):(typeof e232Ds==='function'?e232Ds()[0]:D);if(!T)return;
+  const S=e232TeddyStats(),dd=Math.hypot(T.x-u.x,T.y-u.y),p=e232FortDoor();
+  u.anim=(u.anim||0)+dt*5;u.swing=Math.max(0,(u.swing||0)-dt);u.shieldT=Math.max(0,(u.shieldT||0)-dt);u.shCD=Math.max(0,(u.shCD||0)-dt);
+  E232B.atkT=(E232B.atkT||0)-dt;E232B.xbT=(E232B.xbT||0)-dt;u.xbShow=Math.max(0,(u.xbShow||0)-dt);
+  u.face=T.x>=u.x?1:-1;
+  if(Math.hypot(u.x-E232.cx,u.y-E232.cy)>E232B.leash){if(typeof moveTo==='function')moveTo(u,p.x,p.y,S.sp,dt);return;}
+  const low=T.alt<.6&&!G.over;
+  if(low&&dd>E232B.reach-10){if(typeof moveTo==='function')moveTo(u,T.x,T.y,S.sp,dt);}
+  if(low&&dd<E232B.reach&&E232B.atkT<=0){E232B.atkT=S.atkCd;u.swing=.35;
+    if(typeof hurtDragon==='function'){const D0=D;try{if(T!==D)D=T;hurtDragon(S.dmg,'sword');}finally{D=D0;}}
+    if(typeof float==='function'&&Math.random()<.4)float(T.x,T.y-90,'Imperial sword! -'+S.dmg,'#ffb0a0');}
+  if(dd<E232B.xbRange&&E232B.xbT<=0)e232TeddyFireXb(u,T);
+  if((T.breath||T.mode==='air')&&dd<280&&u.shCD<=0){u.shieldT=1.6;u.shCD=5.5;if(typeof float==='function')float(u.x,u.y-84,'Emperor Teddy raises his shield!','#ffe08a');}
+}
+
+function e232TeddyTick(dt){
+  if(typeof scene!=='undefined'&&scene!=='play')return;
+  if(!G||G.over)return;
+  const near=typeof e232Near==='function'?e232Near(1800):null;
+  if((near||e232Carrier())&&E232.ready)e232TeddyEnsure();
+  const u=E232B.u;if(!u)return;
+  if(u.dead||u.gone||u.eaten||!(u.hp>0)){u.dead=false;u.gone=false;u.eaten=false;u.hp=Math.max(u.hp>0?u.hp:0,u.maxHp*E232B.floor);}
+  if(units.indexOf(u)<0)units.push(u);
+  E232B.hp=u.hp;
+  if(E232B.phase==='fight'&&u.hp<=u.maxHp*E232B.floor+.5)e232TeddyDizzy(u);
+  if(near&&!E232B.ann&&E232B.phase==='fight'){E232B.ann=1;if(G)G.banner={text:'Emperor Teddy',sub:'The toughest boss in the land. He cannot be harmed.',t:3.5};}
+  try{e232TeddyStep(u,dt);}catch(e){e232berr(e);}
+  e232ChaseTick(dt);
+}
+
+// ---- u12: all Empire soldiers chase the carrier, including boats across the sea ----
+function e232ChaseTick(dt){
+  const c=e232Carrier();
+  if(!c){for(const b of E232B.boats)b.dead=1;E232B.boats=E232B.boats.filter(b=>!b.dead);return;}
+  const sea=typeof inSea==='function'&&inSea(c.x,c.y),off=c.x<E232.cx-E232.rx-40;
+  const sols=(E232.sol||[]).filter(u=>u&&!u.dead).slice(0,E232B.capChase);
+  if((sea||off)&&E232B.boats.length<E232B.capBoat){
+    const need=Math.min(E232B.capBoat-E232B.boats.length,2),h=e232Harbor();
+    for(let i=0;i<need;i++){
+      const b={kind:'empboat',x:h.x-30-i*18,y:h.y-20+i*22,ang:Math.PI,sp:90,crew:[],e232:1,dead:false};
+      const free=sols.filter(u=>!u.boat&&e232Land&&(e232NR(u.x,u.y)<1.4||Math.hypot(u.x-h.x,u.y-h.y)<280));
+      for(let k=0;k<2&&k<free.length;k++){free[k].boat=b;b.crew.push(free[k]);free[k].x=b.x;free[k].y=b.y;}
+      E232B.boats.push(b);
+    }
+  }
+  for(const b of E232B.boats){
+    if(b.dead)continue;
+    const tx=c.x,ty=c.y,wet=typeof inSea==='function'?inSea(c.x,c.y):true;
+    let gx=tx,gy=ty;
+    if(!wet){gx=Math.min(tx,E232.cx-E232.rx-80);if(typeof inSea==='function'&&!inSea(gx,gy)){gx=e232Harbor().x-80;gy=e232Harbor().y;}}
+    const a=Math.atan2(gy-b.y,gx-b.x);b.ang=a;b.x+=Math.cos(a)*b.sp*dt;b.y+=Math.sin(a)*b.sp*dt;
+    for(const u of b.crew){if(!u||u.dead)continue;u.x=b.x;u.y=b.y;u.tgt=c;}
+  }
+  E232B.boats=E232B.boats.filter(b=>!b.dead);
+}
+function e232ChaseSol(u,dt){
+  const c=e232Carrier();if(!c||!u||u.dead)return;
+  if(u.boat&&!u.boat.dead){u.x=u.boat.x;u.y=u.boat.y;return;}
+  const sp=90;if(typeof moveTo==='function')moveTo(u,c.x,c.y,sp,dt);
+  else{const a=Math.atan2(c.y-u.y,c.x-u.x);u.x+=Math.cos(a)*sp*dt;u.y+=Math.sin(a)*sp*dt;}
+  u.tgt=c;
+}
+
+function e232DrawBoat(b){
+  if(!b||b.dead)return;
+  const x=b.x,y=b.y,a=b.ang||0;
+  ctx.save();ctx.translate(x,y);ctx.rotate(a);
+  ell(6,4,22,8,'rgba(0,0,0,.22)');
+  poly([-22,0,-16,-8,20,-8,26,0,20,8,-16,8],'#6a4a30');
+  poly([-16,-8,20,-8,16,-4,-12,-4],'#8a6a44');
+  rect(-2,-18,3,16,'#4a3020');poly([1,-18,16,-12,1,-8],'#8a1020');
+  ctx.restore();
+}
+function e232DrawTeddy(u){
+  if(!u||(E232B.phase==='carried'))return;
+  const x=u.x,y=u.y,f=u.face||1,k=1.55,g=Math.sin((u.anim||0)*1.5),dz=u.dizzy,sh=u.shieldT>0;
+  ctx.save();ctx.translate(x,y);ctx.scale(k,k);ctx.translate(-x,-y);
+  ell(x,y+1,14,4,'rgba(0,0,0,.25)');
+  line(x-4,y-10,x-4+g*2,y,'#3a2a22',3.4);line(x+4,y-10,x+4-g*2,y,'#3a2a22',3.4);
+  ell(x,y-18,10,11,'#8a1020');ell(x,y-14,11,5,'#c9a24a');
+  poly([x-11,y-26,x+11,y-26,x+13,y-8,x-13,y-8],'#6a2030');
+  ell(x,y-30,6.4,6.4,'#f0c8a0');
+  // gold crown
+  poly([x-6,y-34,x-5,y-40,x-2,y-35,x,y-42,x+2,y-35,x+5,y-40,x+6,y-34],'#e8c44a');
+  ell(x+2.4*f,y-31,1.1,1.1,'#222');
+  // shield (left)
+  const sx=x-11*f,sy=y-16;ell(sx,sy,6.5,8,sh?'#f0e0a0':'#c9a24a');ell(sx,sy,4.5,6,'#8a1020');
+  // sword (right)
+  const sw=u.swing>0?Math.sin((u.swing/.35)*Math.PI):0,ax=x+10*f,ay=y-22;
+  line(ax,ay,ax+(10+sw*6)*f,ay-16+sw*14,'#c8d0d8',2.4);
+  poly([ax+(10+sw*6)*f,ay-16+sw*14,ax+(16+sw*6)*f,ay-20+sw*14,ax+(15+sw*6)*f,ay-10+sw*14],'#e8eef4');
+  // xbow when showing
+  if(u.xbShow>0){const aa=u.xbAim||0;line(x,y-20,x+Math.cos(aa)*14,y-20+Math.sin(aa)*8,'#5a3d22',3);}
+  ctx.restore();
+  if(dz){for(let i=0;i<3;i++){const an=(G&&G.t||0)*5+i*Math.PI*2/3;txt('★',x+Math.cos(an)*16,y-64+Math.sin(an)*5,12,'#ffe060','center');}}
+  const w=70,top=y-86;rect(x-w/2-1,top-1,w+2,6,'rgba(0,0,0,.6)');rect(x-w/2,top,w*u.hp/u.maxHp,4,'#e8b040');txt('👑 Emperor Teddy',x,top-4,10,'#ffe0a0','center');
+}
+
+{const _t=e232Tick;e232Tick=function(dt){const r=_t.apply(this,arguments);try{e232TeddyTick(dt);}catch(e){e232berr(e);}return r;};}
+{const _d=e232Draw;e232Draw=function(){const r=_d.apply(this,arguments);try{for(const b of E232B.boats)e232DrawBoat(b);}catch(e){e232berr(e);}return r;};}
+{const _dk=drawKnight;drawKnight=function(u){if(u&&u.isTeddy){e232DrawTeddy(u);return;}return _dk.apply(this,arguments);};}
+{const _uk=updKnight;updKnight=function(u,dt){if(u&&u.isTeddy){try{e232TeddyStep(u,dt);}catch(e){e232berr(e);}return;}
+  if(u&&u.e232&&e232Carrier()){e232ChaseSol(u,dt);return;}return _uk.apply(this,arguments);};}
+{const _ua=typeof updArcher==='function'?updArcher:null;
+  if(_ua)updArcher=function(u,dt){if(u&&u.e232&&e232Carrier()){e232ChaseSol(u,dt);return;}return _ua.apply(this,arguments);};}
+
+// leash off while chasing a carrier
+{const _l=typeof e232Leash==='function'?e232Leash:null;
+  if(_l)e232Leash=function(){if(e232Carrier())return;return _l.apply(this,arguments);};}
+
+// never killed / eaten / harmed past the KO floor
+{const _hu=hurtUnit;hurtUnit=function(u,d,src){
+  if(u&&u.isTeddy){
+    if(u!==E232B.u||E232B.phase==='dizzy'||E232B.phase==='carried'||!(d>0))return;
+    const mul=(u.shieldT>0&&src&&/breath|fire|air|bolt/i.test(String(src)))?0.25:1;
+    u.hp=Math.max(u.maxHp*E232B.floor,u.hp-d*mul);u.hitT=G&&G.t;u.hurt=.2;
+    if(u.hp<=u.maxHp*E232B.floor+.5&&E232B.phase==='fight')e232TeddyDizzy(u);
+    return;
+  }
+  return _hu.apply(this,arguments);};}
+{const _eu=eatUnit;eatUnit=function(u){if(u&&u.isTeddy){D.eatCD=Math.max(D.eatCD||0,.7);D.hp-=3*(G&&G.dmgMul||1);D.hurt=.3;
+  if(typeof float==='function')float(u.x,u.y-80,"CLANG! Emperor Teddy's armour! He cannot be eaten. Knock him out instead",'#ffd27a');return;}
+  return _eu.apply(this,arguments);};}
+{const _ns=typeof nsNoKing==='function'?nsNoKing:null;if(_ns)nsNoKing=function(u){return !!(u&&u.isTeddy)||_ns.apply(this,arguments);};}
+{if(typeof bt173Never==='function'){const _b=bt173Never;bt173Never=function(u){return !!(u&&u.isTeddy)||_b.apply(this,arguments);};}}
+
+// grab / deliver / fall — same shape as Jarl James
+{const _tg=tryGrab;tryGrab=function(){try{if(e232CanGrab(D)&&e232Grab(D))return true;}catch(e){e232berr(e);}return _tg.apply(this,arguments);};}
+{const _r=typeof tdGrabReady==='function'?tdGrabReady:null;
+  if(_r)tdGrabReady=function(){try{if(D&&D.teddy)return false;if(e232CanGrab(D))return true;}catch(e){e232berr(e);}return _r.apply(this,arguments);};}
+{const _ug=updGoal;updGoal=function(dt){try{if(D&&D.teddy)e232Deliver(D);}catch(e){e232berr(e);}return _ug.apply(this,arguments);};}
+{const _j=typeof e218CanGrab==='function'?e218CanGrab:null;
+  if(_j)e218CanGrab=function(d){try{if(d&&d.teddy)return false;}catch(e){}return _j.apply(this,arguments);};}
+{const _f=typeof tpFall==='function'?tpFall:null;
+  if(_f)tpFall=function(i){let had=false;try{had=!!(TP.dr[i]&&TP.dr[i].teddy);}catch(e){}
+    const r=_f.apply(this,arguments);try{if(had){e232ClearTeddy();e232TeddyHome('fall');}}catch(e){e232berr(e);}return r;};}
+{const _hd=hurtDragon;hurtDragon=function(d,src){const r=_hd.apply(this,arguments);
+  try{if(G&&G.over&&e232Carrier())e232TeddyHome('fall');}catch(e){e232berr(e);}return r;};}
+{const _la=typeof la155Carry==='function'?la155Carry:null;
+  if(_la)la155Carry=function(){try{if(D&&D.teddy)return 'Emperor Teddy';}catch(e){}return _la.apply(this,arguments);};}
+{const _dd=drawDragon;drawDragon=function(){const r=_dd.apply(this,arguments);
+  try{if(D&&D.teddy&&E232B.u){const x=D.x,y=D.y,a=D.ang||0,h=typeof heightOf==='function'?heightOf():30;
+    const px=x+Math.cos(a)*30,py=y-h+Math.sin(a)*30+26;E232B.u.x=px;E232B.u.y=py;
+    const ph=E232B.phase;E232B.phase='fight';E232B.u.dizzy=1;e232DrawTeddy(E232B.u);E232B.phase=ph;}}catch(e){e232berr(e);}
+  return r;};}
+{const _fb=typeof e231FixBanner==='function'?e231FixBanner:null;
+  if(_fb)e231FixBanner=function(b){const r=_fb.apply(this,arguments);
+    try{if(b&&(/You grabbed Emperor Teddy/i.test(b.text||'')||/Fly him back/i.test(b.sub||'')))b.sub='Return to lair';
+      else if(b&&/Emperor Teddy is knocked out/i.test(b.text||''))b.sub='Grab him. Return to lair.';}catch(e){}
+    return r||b;};}
+
+// u6: trade ships depart from the Imperial Harbor
+{const _k=kbSpawnShip;kbSpawnShip=function(w,st,o){o=o||{};
+  try{if(o.x==null){const h=e232Harbor();o.x=h.x-80;if(o.y==null)o.y=h.y+R(-30,30);o.fromEmpire=1;}}catch(e){e232berr(e);}
+  return _k.call(this,w,st,o);};}
+
+// u13: princes sail from the Empire harbor to the mainland (keep landing + rules)
+{const _lf=launchFleet;launchFleet=function(){const r=_lf.apply(this,arguments);
+  try{const c=typeof PRN!=='undefined'?PRN.cur:null,h=e232Harbor();
+    if(c&&c.fleet){for(let i=0;i<c.fleet.length;i++){const s=c.fleet[i];s.x=h.x-70-i*54;s.y=h.y-36+i*32;s.ang=Math.PI;s.fromEmpire=1;}
+      if(G&&G.banner){const sub=G.banner.sub||'';if(!/Eastern Empire/i.test(sub))G.banner.sub=(sub?sub+'  ·  ':'')+'Sailing from the Eastern Empire.';}
+      if(typeof showToast==='function')showToast('⛵ The prince\'s fleet casts off from the Imperial Harbor!');}
+  }catch(e){e232berr(e);}
+  return r;};}
+
+// city gold piles slowly refill (u7 remainder) — cap, no parse spawn
+function e232GoldRefill(dt){
+  if(!E232||!E232.ready||typeof goldPiles==='undefined')return;
+  E232B.goldT=(E232B.goldT||0)+dt;if(E232B.goldT<4)return;E232B.goldT=0;
+  const mine=goldPiles.filter(g=>g&&g.e232);
+  if(mine.length>=8){for(const g of mine)if(g.amt<=0)g.amt=25;return;}
+  const b=(E232.bld||[])[mine.length*3%(E232.bld.length||1)];
+  if(b)goldPiles.push({x:b.x+10,y:b.y+12,amt:25,e232:1});}
+{const _t2=e232Tick;e232Tick=function(dt){const r=_t2.apply(this,arguments);try{e232GoldRefill(dt);}catch(e){e232berr(e);}return r;};}
+
+// newGame / load: no leftover carry
+{const _ng=newGame;newGame=function(){const r=_ng.apply(this,arguments);
+  try{e232ClearTeddy();E232B.u=null;E232B.phase=null;E232B.boats.length=0;E232B.ann=0;}catch(e){}return r;};}
+{const _sa=svApply;svApply=function(d){const r=_sa.apply(this,arguments);try{e232ClearTeddy();E232B.boats.length=0;}catch(e){}return r;};}
+// E232B u15-23: peninsula attached to the EAST map edge (not an island), nested
+// sideways-U curtain walls, impressive walls+castle, paved plazas + fountains,
+// civilians bucket-run from fountains to fires, Teddy in black armor with gold
+// gear, stream extra Empire detail during the sea crossing. Highest-quality region.
+
+E232B.u15=1;E232B.armLen=[1020,760,520];E232B.fount=E232B.fount||[];E232B.hqPainted=0;E232B.ffT=0;
+E232B.armor='black';E232B.gear='gold';
+function e232berr2(e){try{if(!E232B.err)E232B.err=String((e&&e.message)||e).slice(0,180);}catch(_e){}}
+
+// land: keep the rounded WEST tip, then a full-height band from cx to the east map edge (and slightly past)
+{const _el=e232Land;e232Land=function(x,y){try{if(_el(x,y))return true;
+    if(x>=E232.cx&&x<=((typeof WX1==='number'?WX1:12800)+80)&&Math.abs(y-E232.cy)<E232.ry)return true;
+  }catch(e){e232berr2(e);}return false;};}
+{const _cs=e232CoastShallow;e232CoastShallow=function(x,y){try{if(_cs(x,y))return true;
+    if(e232Land(x,y))return false;
+    const WX=(typeof WX1==='number'?WX1:12800);
+    if(x>=E232.cx-20&&x<=WX+40){const ay=Math.abs(y-E232.cy);if(ay>=E232.ry&&ay<E232.ry+90)return true;}
+  }catch(e){e232berr2(e);}return false;};}
+{const _iv=e232InView;e232InView=function(x0,y0,x1,y1){try{const WX=(typeof WX1==='number'?WX1:12800);
+    return y1>E232.cy-E232.ry-80&&y0<E232.cy+E232.ry+80&&x1>E232.cx-E232.rx-80&&x0<WX+80;
+  }catch(e){e232berr2(e);}return _iv.apply(this,arguments);};}
+{const _le=e232Leash;e232Leash=function(){try{if(typeof e232Carrier==='function'&&e232Carrier())return;
+    const cx=E232.cx,cy=E232.cy,WX=(typeof WX1==='number'?WX1:12800);
+    const ok=(x,y)=>e232Land(x,y)&&x<WX+40&&Math.abs(y-cy)<E232.ry+50;
+    for(const u of E232.sol){if(!u||u.dead)continue;if(!ok(u.x,u.y)){u.x=u.px||(cx+40);u.y=u.py||cy;u.tgt=null;}}
+    for(const u of E232.civ){if(!u||u.dead)continue;if(!ok(u.x,u.y)){u.x=u.px||(u.home&&u.home.x)||cx;u.y=u.py||(u.home&&u.home.y)||cy;u.tgt=null;u.task=null;}}
+    return;}catch(e){e232berr2(e);}return _le.apply(this,arguments);};}
+
+function e232UArmE(i){return E232.cx+(E232B.armLen[i]!=null?E232B.armLen[i]:E232.wr[i]*1.5);}
+function e232OnUWall(x,y,i,tol){tol=tol||16;const cx=E232.cx,cy=E232.cy,R=E232.wr[i],e=e232UArmE(i);
+  if(x<=cx){const r=Math.hypot(x-cx,y-cy),ang=Math.atan2(y-cy,x-cx);return Math.abs(r-R)<tol&&!e232OnGate(ang,i);}
+  if(x>cx&&x<=e+tol){if(Math.abs(y-(cy-R))<tol||Math.abs(y-(cy+R))<tol)return true;}
+  return false;}
+function e232InsideU(x,y,i){const cx=E232.cx,cy=E232.cy,R=E232.wr[i],e=e232UArmE(i);
+  if(x<=cx)return Math.hypot(x-cx,y-cy)<R;
+  return x<=e&&Math.abs(y-cy)<R;}
+function e232Paved(x,y){return e232Land(x,y)&&e232InsideU(x,y,0);}
+
+{const _wh=e232WallHit;e232WallHit=function(x,y){try{for(let i=0;i<E232.wr.length;i++)if(e232OnUWall(x,y,i,16))return true;return false;}catch(e){e232berr2(e);}return _wh.apply(this,arguments);};}
+
+// pavement + peninsula paint out to the east map edge (use crossing time / first visit)
+{const _pt=e232PaintTerr;e232PaintTerr=function(){if(E232B.hqPainted||typeof TERR==='undefined'||!TERR)return;
+  try{const c=TERR.getContext('2d'),ts=TS,WX=(typeof WX1==='number'?WX1:12800);
+    const x0=Math.max(WX0,E232.cx-E232.rx-48),y0=Math.max(WY0,E232.cy-E232.ry-48),x1=Math.min(WX,WX),y1=Math.min(WY1,E232.cy+E232.ry+48);
+    for(let wy=y0;wy<y1;wy+=ts)for(let wx=x0;wx<x1;wx+=ts){
+      const mx=wx+ts/2,my=wy+ts/2;if(!e232Land(mx,my))continue;
+      const tx=(wx-WX0)/ts,ty=(wy-WY0)/ts,nr=e232NR(mx,my);
+      const shore=nr>0.9||(mx>E232.cx&&Math.abs(Math.abs(my-E232.cy)-E232.ry)<28);
+      if(shore)c.fillStyle=(wx+wy)%3?'#c8b07a':'#d4c08a';
+      else if(e232Paved(mx,my)){
+        const c1=(Math.floor(wx/16)+Math.floor(wy/16))%2,c2=(Math.floor(wx/48)+Math.floor(wy/48))%3;
+        c.fillStyle=c2===0?(c1?'#8a8490':'#7a7480'):c1?'#9a8e7c':'#8a7e6c';
+      }else c.fillStyle=(wx*3+wy)%5?'#6a8a4a':'#5e7c42';
+      c.fillRect(tx,ty,1.15,1.15);}
+    E232.painted=1;E232B.hqPainted=1;}catch(e){e232berr2(e);}};}
+{const _bt=buildTerrain;buildTerrain=function(){const r=_bt.apply(this,arguments);try{E232B.hqPainted=0;E232.painted=0;e232PaintTerr();}catch(e){e232berr2(e);}return r;};}
+
+// U-shaped wall/building/tower/civ plans (open east, curved west, nested smaller inward)
+{const _pl=e232Plan;e232Plan=function(){if(E232.planned)return;
+  try{E232.planT=[];E232.planB=[];E232.planS=[];E232.planC=[];E232B.fount.length=0;
+    const wr=E232.wr,cx=E232.cx,cy=E232.cy,styles=[[44,34,'#6a2428','#c9a24a'],[38,30,'#5a3028','#b89040'],[50,28,'#4a3a32','#8a3020'],[32,32,'#6a5a4c','#d8c090'],[46,26,'#3a2a22','#a04030']];
+    function alongU(i,t){const R=wr[i],e=e232UArmE(i),arc=Math.PI*R,arm=Math.max(0,e-cx),tot=arc+2*arm,d=t*tot;
+      if(d<=arm)return{x:e-d,y:cy-R,ang:-Math.PI/2,leg:'n'};
+      if(d<=arm+arc){const a=Math.PI/2+(d-arm)/R;return{x:cx+Math.cos(a)*R,y:cy+Math.sin(a)*R,ang:a,leg:'arc'};}
+      return{x:cx+(d-arm-arc),y:cy+R,ang:Math.PI/2,leg:'s'};}
+    for(let i=0;i<wr.length;i++){const tot=Math.PI*wr[i]+2*Math.max(0,e232UArmE(i)-cx),n=i===0?8:i===1?7:6;
+      for(let k=0;k<n;k++){const p=alongU(i,(k+0.5)/n);if(p.leg==='arc'&&e232OnGate(p.ang,i))continue;
+        E232.planT.push({x:p.x,y:p.y,ring:i,ang:p.ang,leg:p.leg});}
+      // terminal towers at the open east ends
+      E232.planT.push({x:e232UArmE(i),y:cy-wr[i],ring:i,ang:0,leg:'nEnd'});
+      E232.planT.push({x:e232UArmE(i),y:cy+wr[i],ring:i,ang:0,leg:'sEnd'});}
+    function fillBand(xA,xB,yA,yB,n,ring){
+      for(let i=0;i<n;i++){const x=xA+(i+0.35)/n*(xB-xA)+(i%3-1)*10,y=yA+((i*17)%11)/11*(yB-yA),st=styles[i%styles.length];
+        if(!e232Land(x,y)||e232WallHit(x,y)||!e232InsideU(x,y,0))continue;
+        if(Math.hypot(x-cx,y-cy)<E232.fort+36)continue;
+        E232.planB.push({x,y,w:st[0],h:st[1],wall:st[2],roof:st[3],ring});}}
+    fillBand(cx-wr[0]+40,cx+40,cy-wr[0]+40,cy+wr[0]-40,36,0);
+    fillBand(cx-wr[1]+30,e232UArmE(1)-30,cy-wr[1]+36,cy+wr[1]-36,30,1);
+    fillBand(cx-wr[2]+24,e232UArmE(2)-24,cy-wr[2]+30,cy+wr[2]-30,22,2);
+    fillBand(cx+40,e232UArmE(0)-40,cy-wr[0]+50,cy+wr[0]-50,28,0);
+    for(let i=0;i<6;i++){const x=cx-wr[0]-40-i*8,y=cy-70+i*28;
+      if(e232Land(x,y)||e232NR(x,y)<1.25)E232.planB.push({x,y,w:36,h:22,wall:'#5a4a38',roof:'#8a7050',ring:-1,dock:1});}
+    for(let i=0;i<wr.length;i++){const n=i===0?14:10;for(let k=0;k<n;k++){const p=alongU(i,(k+0.2)/n);
+      if(p.leg==='arc'&&e232OnGate(p.ang,i))continue;
+      const inn=0.92;E232.planS.push({x:cx+(p.x-cx)*inn,y:cy+(p.y-cy)*((p.leg==='arc')?inn:1)+(p.leg==='n'?8:p.leg==='s'?-8:0),kind:k%3===0?'archer':'knight',ring:i});}}
+    for(let i=0;i<wr.length;i++){const n=i===0?14:10;
+      for(let k=0;k<n;k++){const x=cx-wr[i]*0.3+k*(e232UArmE(i)-cx+wr[i]*0.3)/n,y=cy+((k%2)?-1:1)*(wr[i]*0.35);
+        if(e232Land(x,y)&&e232InsideU(x,y,0)&&Math.hypot(x-cx,y-cy)>E232.fort+40)E232.planC.push({x,y,ring:i});}}
+    // fountains in paved plazas between the walls and in the courtyard
+    const spots=[[cx,cy+E232.fort+48],[cx-wr[2]-50,cy],[cx+120,cy],[cx-wr[1]+80,cy-wr[2]-40],[cx-wr[1]+80,cy+wr[2]+40],
+      [cx-wr[0]+90,cy-180],[cx-wr[0]+90,cy+180],[cx+280,cy-120],[cx+280,cy+120],[cx+520,cy],[cx-200,cy-wr[1]+70],[cx-200,cy+wr[1]-70]];
+    for(let i=0;i<spots.length;i++){const x=spots[i][0],y=spots[i][1];
+      if(!e232Paved(x,y)||e232WallHit(x,y))continue;
+      E232B.fount.push({x,y,kind:'fountain',state:'ok',id:2300+i,hp:80,maxHp:80,e232:1,e232f:1});}
+    E232.planned=1;}catch(e){e232berr2(e);E232.planned=1;}};}
+
+// impressive U walls: thick, tall, crenellated, gatehouses, banners, shading; merlons culled to the view
+{const _dw=e232DrawWalls;e232DrawWalls=function(){try{
+  const wr=E232.wr,cx=E232.cx,cy=E232.cy,z=(typeof cam!=='undefined'&&cam.z)||1,vw=(typeof VW!=='undefined'?VW:1280)/z,vh=(typeof VH!=='undefined'?VH:720)/z;
+  const vx0=cam.x-vw/2-80,vy0=cam.y-vh/2-80,vx1=cam.x+vw/2+80,vy1=cam.y+vh/2+160;
+  function vis(x,y){return x>vx0&&x<vx1&&y>vy0&&y<vy1;}
+  function traceU(i,inset){const R=wr[i]+(inset||0),e=e232UArmE(i);
+    ctx.moveTo(e,cy-R);ctx.lineTo(cx,cy-R);ctx.arc(cx,cy,R,-Math.PI/2,Math.PI/2,true);ctx.lineTo(e,cy+R);}
+  for(let i=wr.length-1;i>=0;i--){const R=wr[i],th=i===0?34:i===1?28:24,e=e232UArmE(i);
+    ctx.save();ctx.lineCap='butt';ctx.lineJoin='round';
+    ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=th+16;ctx.beginPath();traceU(i,4);ctx.stroke();
+    ctx.strokeStyle=i===0?'#3a322c':'#4a4038';ctx.lineWidth=th+8;ctx.beginPath();traceU(i,0);ctx.stroke();
+    ctx.strokeStyle=i===0?'#8a7a64':'#9a8c74';ctx.lineWidth=th;ctx.beginPath();traceU(i,0);ctx.stroke();
+    ctx.strokeStyle='rgba(255,230,180,.22)';ctx.lineWidth=5;ctx.beginPath();traceU(i,-th*0.28);ctx.stroke();
+    const step=22,arcN=Math.max(16,Math.floor(Math.PI*R/step)),armN=Math.max(6,Math.floor((e-cx)/step));
+    ctx.fillStyle=i===0?'#c8b898':'#b8a888';
+    for(let k=0;k<arcN;k++){const a=-Math.PI/2+(k+0.5)/arcN*Math.PI;if(e232OnGate(a,i))continue;
+      const x=cx+Math.cos(a)*R,y=cy+Math.sin(a)*R;if(!vis(x,y))continue;ctx.fillRect(x-6,y-18,12,16);}
+    for(let k=0;k<armN;k++){const x=cx+(k+0.5)/armN*(e-cx);
+      for(const sy of[-1,1]){const y=cy+sy*R;if(!vis(x,y))continue;ctx.fillRect(x-6,y-18,12,16);}}
+    // west grand gate gap (road)
+    const ga=E232.gateA,gw=E232.gateW*(i===0?1.2:1)*0.5;
+    ctx.strokeStyle='#8a8490';ctx.lineWidth=th+10;ctx.beginPath();ctx.arc(cx,cy,R,ga-gw,ga+gw);ctx.stroke();
+    ctx.restore();
+    // massive gatehouses on the west gate
+    const gx=cx+Math.cos(ga)*R,gy=cy+Math.sin(ga)*R,tx=-Math.sin(ga),ty=Math.cos(ga);
+    const ghw=i===0?36:30,gh=i===0?86:70;
+    for(const s of[-1,1]){const x=gx+tx*s*46,y=gy+ty*s*46;if(!vis(x,y))continue;
+      ell(x+6,y+8,22,10,'rgba(0,0,0,.3)');rect(x-ghw/2,y-gh,ghw,gh+16,'#5a4a3c');rect(x-ghw/2,y-gh,ghw,8,'#c8b898');
+      for(let m=0;m<4;m++)rect(x-ghw/2+2+m*(ghw/4),y-gh-12,ghw/4-3,12,'#8a7a64');
+      poly([x-ghw/2-4,y-gh,x,y-gh-28,x+ghw/2+4,y-gh],'#8a1020');poly([x,y-gh-28,x+ghw/2+4,y-gh,x+ghw/4,y-gh],'#5a0810');
+      rect(x-1,y-gh-4,3,22,'#3a2a20');poly([x+2,y-gh-4,x+22,y-gh+6,x+2,y-gh+14],'#c9a24a');}
+    // banners along the west arc
+    const bN=i===0?7:5;for(let k=0;k<bN;k++){const a=-Math.PI/2+(k+1)/(bN+1)*Math.PI;if(e232OnGate(a,i))continue;
+      const x=cx+Math.cos(a)*R,y=cy+Math.sin(a)*R-26;if(!vis(x,y))continue;
+      rect(x-1,y-22,3,22,'#3a2a20');poly([x+2,y-22,x+18,y-16,x+2,y-8],k%2?'#8a1020':'#c9a24a');}
+    // terminal towers already drawn as scorpions; a stone cap at the open end
+    for(const sy of[-1,1]){const x=e,y=cy+sy*R;if(!vis(x,y))continue;
+      ell(x+4,y+6,18,8,'rgba(0,0,0,.28)');rect(x-16,y-52,32,58,'#5a4a3c');rect(x-16,y-52,32,6,'#c8b898');
+      for(let m=0;m<3;m++)rect(x-16+m*11,y-62,8,10,'#8a7a64');}}
+  }catch(e){e232berr2(e);}};}
+
+// impressive fortress: big keep, many towers, grand gate, banners, rich shading
+{const _df=e232DrawFort;e232DrawFort=function(){try{const x=E232.cx,y=E232.cy,R=E232.fort+18;
+  ell(x+12,y+14,R*1.05,R*0.62,'rgba(0,0,0,.38)');
+  // inner bailey ring
+  ctx.save();ctx.strokeStyle='#3a322c';ctx.lineWidth=18;ctx.beginPath();ctx.arc(x,y,R,0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle='#8a7a64';ctx.lineWidth=12;ctx.beginPath();ctx.arc(x,y,R,0,Math.PI*2);ctx.stroke();ctx.restore();
+  // keep
+  rect(x-88,y-120,176,150,'#3a2a28');rect(x-88,y-120,176,10,'#c9a24a');
+  rect(x-80,y-112,160,8,'rgba(255,230,180,.12)');
+  poly([x-96,y-120,x,y-200,x+96,y-120],'#8a1020');poly([x,y-200,x+96,y-120,x+50,y-120],'#5a0810');
+  // gold trim ridge
+  line(x-90,y-120,x,y-196,'#c9a24a',2);line(x+90,y-120,x,y-196,'#c9a24a',2);
+  // windows
+  for(const[ox,oy]of[[-50,-80],[0,-80],[50,-80],[-50,-50],[50,-50],[0,-50]]){rect(x+ox-6,y+oy-10,12,16,'#1a1210');rect(x+ox-6,y+oy-10,12,5,'#c9a24a');}
+  // eight towers
+  for(const[ox,oy,hh]of[[-100,-30,88],[100,-30,88],[-70,-110,96],[70,-110,96],[-110,40,80],[110,40,80],[0,-150,110],[-40,50,70]]){
+    ell(x+ox+6,y+oy+24,20,9,'rgba(0,0,0,.28)');rect(x+ox-18,y+oy-hh+20,36,hh,'#2e2422');rect(x+ox-18,y+oy-hh+20,36,6,'#c9a24a');
+    for(let k=0;k<4;k++)rect(x+ox-18+k*9,y+oy-hh+10,7,10,'#8a7a64');
+    rect(x+ox-5,y+oy-hh+40,10,14,'#1a1210');}
+  // grand west-facing gate
+  rect(x-28,y-6,56,40,'#1a1210');rect(x-22,y,44,30,'#c9a24a');rect(x-2,y,4,30,'#8a6a20');
+  poly([x-36,y-8,x,y-48,x+36,y-8],'#4a3a30');
+  // banners
+  for(const bx of[-40,0,40]){rect(x+bx-1,y-210,3,28,'#3a2a20');poly([x+bx+2,y-210,x+bx+22,y-200,x+bx+2,y-188],bx===0?'#c9a24a':'#8a1020');}
+  if(typeof ctx!=='undefined'){ctx.font='bold 14px serif';ctx.textAlign='center';ctx.fillStyle='#f0e0b0';
+    ctx.fillText("Emperor Teddy's Fortress",x,y+R+18);}
+  }catch(e){e232berr2(e);}};}
+
+function e232DrawFount(f){if(!f||f.state!=='ok')return;
+  const x=f.x,y=f.y,t=(typeof G!=='undefined'&&G&&G.t||0)+(f.id||0);
+  ell(x+5,y+6,28,11,'rgba(0,0,0,.25)');
+  ell(x,y,26,11,'#8e8e98');rect(x-26,y-8,52,8,'#b8b8c2');ell(x,y-8,26,11,'#c4c4ce');
+  ell(x,y-8,20,8,'#2f6fb0');
+  ell(x,y-22,7,4,'#a4a4ae');rect(x-3,y-34,6,14,'#9a9aa4');
+  const h=10+Math.sin(t*4)*4;ell(x,y-34-h,3.2,5,'rgba(200,230,255,.75)');
+  for(let i=0;i<4;i++){const a=t*3+i*1.6;ell(x+Math.cos(a)*6,y-16-Math.abs(Math.sin(a))*10,2,2.4,'rgba(180,220,255,.65)');}
+  ell(x-4,y-10,5,2,'rgba(255,255,255,.35)');}
+
+function e232DrawBldFire(b){if(!b||!b.fire||b.dead)return;
+  const t=(typeof G!=='undefined'&&G&&G.t||0);
+  for(let i=0;i<4;i++){const ox=((i*17+t*40)%(b.w||30))-(b.w||30)/2,h=10+Math.sin(t*8+i)*6;
+    ell(b.x+ox,b.y-h-8,3+i%2,6+h*0.3,i%2?'rgba(255,180,40,.8)':'rgba(255,80,20,.75)');}
+  if(typeof Math.random==='function'&&Math.random()<0.08&&typeof puff==='function')puff(b.x,b.y-20,3,'rgba(80,80,80,',40,4);}
+
+{const _db=e232DrawBld;e232DrawBld=function(b){const r=_db.apply(this,arguments);try{e232DrawBldFire(b);}catch(e){e232berr2(e);}return r;};}
+{const _d=e232Draw;e232Draw=function(){const r=_d.apply(this,arguments);
+  try{if(!e232InView(cam.x-800,cam.y-600,cam.x+800,cam.y+600)&&!(typeof cam!=='undefined'))return r;
+    for(const f of E232B.fount){const z=cam.z||1,vw=VW/z,vh=VH/z;if(f.x>cam.x-vw/2-40&&f.x<cam.x+vw/2+40&&f.y>cam.y-vh/2-40&&f.y<cam.y+vh/2+80)e232DrawFount(f);}
+  }catch(e){e232berr2(e);}return r;};}
+
+// Teddy: BLACK armor, GOLD shield / sword / crossbow (crown stays gold)
+{const _dt=e232DrawTeddy;e232DrawTeddy=function(u){
+  if(!u||(E232B.phase==='carried'))return;
+  const x=u.x,y=u.y,f=u.face||1,k=1.55,g=Math.sin((u.anim||0)*1.5),dz=u.dizzy,sh=u.shieldT>0;
+  ctx.save();ctx.translate(x,y);ctx.scale(k,k);ctx.translate(-x,-y);
+  ell(x,y+1,14,4,'rgba(0,0,0,.28)');
+  line(x-4,y-10,x-4+g*2,y,'#1a1a20',3.6);line(x+4,y-10,x+4-g*2,y,'#1a1a20',3.6);
+  ell(x,y-18,10,11,'#141418');ell(x,y-14,11,5,'#c9a24a');
+  poly([x-11,y-26,x+11,y-26,x+13,y-8,x-13,y-8],'#0e0e12');
+  // gold trim on the breastplate
+  line(x-8,y-22,x+8,y-22,'#e8c44a',1.2);line(x,y-26,x,y-8,'#e8c44a',1.1);
+  ell(x,y-30,6.4,6.4,'#f0c8a0');
+  poly([x-6,y-34,x-5,y-40,x-2,y-35,x,y-42,x+2,y-35,x+5,y-40,x+6,y-34],'#e8c44a');
+  ell(x+2.4*f,y-31,1.1,1.1,'#222');
+  const sx=x-11*f,sy=y-16;ell(sx,sy,6.8,8.4,sh?'#ffe9a0':'#e8c44a');ell(sx,sy,4.4,6,'#1a1a20');ell(sx,sy,1.6,2,'#e8c44a');
+  const sw=u.swing>0?Math.sin((u.swing/.35)*Math.PI):0,ax=x+10*f,ay=y-22;
+  line(ax,ay,ax+(10+sw*6)*f,ay-16+sw*14,'#e8c44a',2.6);
+  poly([ax+(10+sw*6)*f,ay-16+sw*14,ax+(16+sw*6)*f,ay-20+sw*14,ax+(15+sw*6)*f,ay-10+sw*14],'#ffe9a0');
+  if(u.xbShow>0){const aa=u.xbAim||0;line(x,y-20,x+Math.cos(aa)*14,y-20+Math.sin(aa)*8,'#e8c44a',3.2);
+    line(x+Math.cos(aa)*6-Math.sin(aa)*6,y-20+Math.sin(aa)*4-Math.cos(aa)*5,x+Math.cos(aa)*6+Math.sin(aa)*6,y-20+Math.sin(aa)*4+Math.cos(aa)*5,'#e8c44a',2);}
+  ctx.restore();
+  if(dz){for(let i=0;i<3;i++){const an=(G&&G.t||0)*5+i*Math.PI*2/3;txt('★',x+Math.cos(an)*16,y-64+Math.sin(an)*5,12,'#ffe060','center');}}
+  const w=70,top=y-86;rect(x-w/2-1,top-1,w+2,6,'rgba(0,0,0,.6)');rect(x-w/2,top,w*u.hp/u.maxHp,4,'#e8b040');txt('👑 Emperor Teddy',x,top-4,10,'#ffe0a0','center');
+};}
+
+// buildings catch fire; all Empire civilians run buckets from the fountains
+{const _af=typeof applyFire==='function'?applyFire:null;
+  if(_af)applyFire=function(ox,oy,dt){const r=_af.apply(this,arguments);
+    try{if(!E232.nB)return r;for(const b of E232.bld){if(!b||b.dead)continue;
+      const hit=(typeof inFire==='function')?inFire(b.x,b.y,ox,oy):Math.hypot(b.x-ox,b.y-oy)<90;
+      if(hit){if(!b.fire)b.fire=1;b.hp=Math.max(1,b.hp-(typeof DR!=='undefined'&&DR.fireDps||8)*0.35*(dt||0.05));
+        if(b.hp<=1){b.hp=1;/* never gore; it smoulders, then civilians can save it */}}}
+    }catch(e){e232berr2(e);}return r;};}
+
+function e232NearestFount(x,y){let best=null,bd=1600;for(const f of E232B.fount){if(!f||f.state!=='ok')continue;const d=Math.hypot(f.x-x,f.y-y);if(d<bd){bd=d;best=f;}}return best;}
+function e232FFTick(dt){
+  E232B.ffT=(E232B.ffT||0)-dt;if(E232B.ffT>0)return;E232B.ffT=.4;
+  const fires=(E232.bld||[]).filter(b=>b&&b.fire&&!b.dead);
+  if(!fires.length){for(const u of E232.civ){if(u&&u.water){u.water=null;u.carry=null;}}return;}
+  for(const u of E232.civ){if(!u||u.dead)continue;
+    if(u.water&&u.water.f&&u.water.f.fire&&!u.water.f.dead)continue;
+    let f=fires[0],bd=1e9;for(const b of fires){const d=Math.hypot(b.x-u.x,b.y-u.y);if(d<bd){bd=d;f=b;}}
+    const well=e232NearestFount(u.x,u.y)||e232NearestFount(f.x,f.y);
+    u.water={f,st:'fetch',well,t:1};u.carry=null;u.task='fire';}}
+{const _uv=updVillager;updVillager=function(u,dt){
+  if(u&&u.e232&&u.e232civ){try{
+    if(u.water&&typeof updBucket==='function'){updBucket(u,dt);return;}
+  }catch(e){e232berr2(e);}}
+  return _uv.apply(this,arguments);};}
+
+// use the sea-crossing time to stream the city + HQ pavement faster
+function e232CrossingNow(){try{const ds=e232Ds();for(const d of ds){if(!d||d.dead)continue;if(d.x>e232LockX()-400&&d.x<E232.cx-E232.rx+80&&Math.abs(d.y-E232.cy)<E232.ry+800)return true;}}catch(e){}return false;}
+{const _st=e232Stream;e232Stream=function(dt){try{if(e232CrossingNow())E232.want=1;}catch(e){}
+  const r=_st.apply(this,arguments);
+  try{if(e232CrossingNow()&&E232.want&&!E232.ready){_st(dt);_st(dt);}}catch(e){e232berr2(e);}
+  return r;};}
+{const _t=e232Tick;e232Tick=function(dt){const r=_t.apply(this,arguments);
+  try{e232FFTick(dt);if(!E232B.hqPainted&&typeof TERR!=='undefined'&&TERR)e232PaintTerr();}catch(e){e232berr2(e);}return r;};}
+
+{const _ng=newGame;newGame=function(){const r=_ng.apply(this,arguments);
+  try{E232B.hqPainted=0;E232B.fount.length=0;E232B.ffT=0;}catch(e){}return r;};}
+// princes and trade ships go home to the Imperial Harbor shallows (the east edge is now land)
+function e232SeaDock(){const h=e232Harbor();return {x:h.x-150,y:h.y};}
+{const _out=typeof e162Out==='function'?e162Out:null;
+  if(_out)e162Out=function(s){try{const d=e232SeaDock(),h=e232Harbor(),out=[];
+    if(s&&s.x<9000)out.push({x:s.x,y:Math.max(s.y,(E162&&E162.sy)||5050)},{x:(E162&&E162.c&&E162.c.x)||9300,y:(E162&&E162.c&&E162.c.y)||5150});
+    else if(s&&Math.hypot(s.x-d.x,s.y-d.y)>220)out.push({x:(E162&&E162.c&&E162.c.x)||9300,y:(E162&&E162.c&&E162.c.y)||5150});
+    out.push({x:d.x,y:d.y});
+    return out.filter(p=>((typeof inSea==='function')?inSea(p.x,p.y):true)||Math.hypot(p.x-h.x,p.y-h.y)<240);
+  }catch(e){e232berr2(e);}return _out.apply(this,arguments);};}
+{const _up=typeof updParts==='function'?updParts:null;
+  if(_up)updParts=function(dt){const r=_up.apply(this,arguments);
+    try{const d=e232SeaDock();if(typeof ships!=='undefined')for(const s of ships){
+      if(s&&s.state==='home'&&!s.gone&&Math.hypot(s.x-d.x,s.y-d.y)<120&&typeof e162Exit==='function')e162Exit(s,true);}
+    }catch(e){e232berr2(e);}return r;};}
