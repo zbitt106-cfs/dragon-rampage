@@ -1,7 +1,7 @@
 // ======================= the big explorable world: regions, terrain, decor, fog of war =======================
 const SEA_DX=3000,MAP_V=2; // v2 map: the Sapphire Coast moved 3000 east to make room for the East March (2nd lumber camp + 2nd mine)
 const MWY0=-2600; // the old north edge (Frostpeak range); the Northern Realms (partNR) fill WY0..MWY0
-const WX0=-17400,WY0=-11400,WX1=9800+SEA_DX,TS=8; // world bounds (the old kingdom map is the 0..3200 x 0..2200 core)
+const WX0=-17400,WY0=-11400,TS=8;let WX1=9800+SEA_DX; // world bounds (the old kingdom map is the 0..3200 x 0..2200 core). 244: WX1 is let so partNR (E243) can open a new eastern area across a vast ocean; terrain and legacy spawners keep the old edge (E243.OLD)
 let WY1=19000; // 201: was const 6200. let so the partNR wrap can build terrain at the old southern edge (WY1=VK_OLDY) and extend the canvas south. Existing ships still use VK_OLDY=6200.
 const coastX=y=>5500+SEA_DX+140*Math.sin(y/530)+60*Math.sin(y/190+1);
 const coastY=x=>4450+110*Math.sin(x/470)+50*Math.sin(x/170+2);
@@ -22,7 +22,7 @@ const onIsle=(x,y)=>{if(y<0)return onWzIsle(x,y);const dx=x-LH.x,dy=(y-LH.y)*1.2
 const seaD=(x,y)=>{const b=Math.max(x-coastX(y),y-coastY(x));return (typeof vkSeaD==='function')?vkSeaD(x,y,b):b;};
 const DEEPX=y=>7900+SEA_DX+120*Math.sin(y/600); // east of this the Kraken Deep begins
 const inSea=(x,y)=>(typeof vkInSea==='function')?vkInSea(x,y):((x>coastX(y)||y>coastY(x))&&!onIsle(x,y));
-const inDeep=(x,y)=>x>DEEPX(y)&&inSea(x,y);
+let inDeep=(x,y)=>x>DEEPX(y)&&inSea(x,y); // 244: let so partNR (E243) can keep the new Empire's shore shallow
 const inWater=(x,y)=>inSea(x,y)||inLake(x,y)||riverD(x,y)<RIVW||jriverD(x,y)<JRW;
 // ---------- shore safety: no farm, pen, field, paddock or barn may touch water (with a margin of clean sand/grass) ----------
 const SHORE_M=40;

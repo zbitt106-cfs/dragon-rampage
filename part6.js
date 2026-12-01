@@ -3,7 +3,7 @@ function drawWorld(){
   if(G.shake>0){ctx.translate(R(-G.shake,G.shake),R(-G.shake,G.shake));}
   const vw=VW/z,vh=VH/z,x0=cam.x-vw/2-60,y0=cam.y-vh/2-60,x1=cam.x+vw/2+60,y1=cam.y+vh/2+120;
   const sx=clamp(x0,0,WW),sy=clamp(y0,0,WH);ctx.fillStyle='#2a4a78';ctx.fillRect(x0,y0,x1-x0,y1-y0);
-  {const tx0=clamp(x0,WX0,WX1),ty0=clamp(y0,WY0,WY1),tx1=clamp(x1,WX0,WX1),ty1=clamp(y1,WY0,WY1);if(tx1>tx0&&ty1>ty0){ctx.imageSmoothingEnabled=true;ctx.drawImage(TERR,(tx0-WX0)/TS,(ty0-WY0)/TS,(tx1-tx0)/TS,(ty1-ty0)/TS,tx0,ty0,tx1-tx0,ty1-ty0);}}
+  {const TX1=Math.min(WX1,WX0+TERR.width*TS),tx0=clamp(x0,WX0,TX1),ty0=clamp(y0,WY0,WY1),tx1=clamp(x1,WX0,TX1),ty1=clamp(y1,WY0,WY1);if(tx1>tx0&&ty1>ty0){ctx.imageSmoothingEnabled=true;ctx.drawImage(TERR,(tx0-WX0)/TS,(ty0-WY0)/TS,(tx1-tx0)/TS,(ty1-ty0)/TS,tx0,ty0,tx1-tx0,ty1-ty0);}}
   if(x1>0&&y1>0&&x0<WW&&y0<WH)ctx.drawImage(ground,sx,sy,clamp(x1,0,WW)-sx,clamp(y1,0,WH)-sy,sx,sy,clamp(x1,0,WW)-sx,clamp(y1,0,WH)-sy);
   const vis=o=>o.x>x0&&o.x<x1&&o.y>y0&&o.y<y1;
   drawWater(x0,y0,x1,y1);if(GFX_HI)drawWaterHi(x0,y0,x1,y1);drawSeaLow(x0,y0,x1,y1);if(GFX_HI)drawDetailHi(x0,y0,x1,y1);gfxPre(x0,y0,x1,y1);
@@ -214,7 +214,7 @@ function drawOver(){ctx.fillStyle=`rgba(20,0,0,${Math.min(.7,G.overT)})`;ctx.fil
 function drawPause(){if(typeof PM!=='undefined'&&PM.on)return;ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,0,VW,VH);center([['PAUSED',44,'#ffd24a'],['P / Esc / Start to resume · R / Back to restart',18,'#fff',false]],VH*.42);}
 
 function drawMap(mmx,mmy,mmw,big){const s=mmw/(WX1-WX0),mmh=(WY1-WY0)*s,X=x=>mmx+(x-WX0)*s,Y=y=>mmy+(y-WY0)*s;panel(mmx-3,mmy-3,mmw+6,mmh+6);
-  ctx.imageSmoothingEnabled=true;ctx.drawImage(TERR,mmx,mmy,mmw,mmh);ctx.drawImage(ground,0,0,WW,WH,X(0),Y(0),WW*s,WH*s);
+  ctx.imageSmoothingEnabled=true;{const tw=Math.min(mmw,TERR.width*TS*s);ctx.drawImage(TERR,mmx,mmy,tw,mmh);if(typeof mapEast==='function')mapEast(mmx,mmy,mmw,mmh,s,big,tw);} // 244: TERR keeps the old width; mapEast draws the new eastern areactx.drawImage(ground,0,0,WW,WH,X(0),Y(0),WW*s,WH*s);
   if(ROADS){ctx.lineCap='round';ctx.lineJoin='round';for(const r of ROADS){ctx.strokeStyle=r.kind==='bridge'?'#e0a040':r.kind==='main'?'rgba(120,90,50,.9)':'rgba(120,90,50,.6)';ctx.lineWidth=(big?2.2:1.2)*(r.kind==='main'||r.kind==='bridge'?1:.6);ctx.beginPath();r.pts.forEach((p,i)=>i?ctx.lineTo(X(p.x),Y(p.y)):ctx.moveTo(X(p.x),Y(p.y)));ctx.stroke();}}
   const q=big?4:2.4;
   for(const st of structures){ctx.fillStyle=st.state==='ruin'?'#222':st.kind==='bridge'?(st.mat==='stone'?'#ccc':'#c90'):st.kind==='barn'?'#c33':'#dcb070';ctx.fillRect(X(st.x)-q/2,Y(st.y)-q/2,q,q);}
@@ -222,7 +222,7 @@ function drawMap(mmx,mmy,mmw,big){const s=mmw/(WX1-WX0),mmh=(WY1-WY0)*s,X=x=>mmx
   for(const u of units){if(u.dead||u.patrol)continue;if(u.type==='knight'||u.type==='archer'||u.type==='hunter'){ctx.fillStyle=u.type==='knight'?'#4af':'#4f4';ctx.fillRect(X(u.x)-q/2,Y(u.y)-q/2,q,q);}}
   for(const g of siege)if(!g.dead){ctx.fillStyle='#f0f';ctx.fillRect(X(g.x)-q,Y(g.y)-q,q*2,q*2);}
   ctx.fillStyle='#ffd84a';for(const g of goldPiles)if(g.amt>0)ctx.fillRect(X(g.x)-q/2,Y(g.y)-q/2,q,q);
-  ctx.drawImage(fogImage(),mmx,mmy,mmw,mmh);
+  {const fw=Math.min(mmw,FW*FG*s);ctx.drawImage(fogImage(),mmx,mmy,fw,mmh);if(typeof mapEastFog==='function')mapEastFog(mmx,mmy,mmw,mmh,s,big,fw);}
   for(const p of patrols){const L=p.members.find(u=>!u.dead);if(L&&seen(L.x,L.y))drawShield(X(L.x),Y(L.y),p.engaged?'#e33':'#36c');}
   drawSeaMap(X,Y,big,q);
   if(big)MAPLB=[];
