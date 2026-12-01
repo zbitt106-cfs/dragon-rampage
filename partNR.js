@@ -9460,3 +9460,219 @@ function e232SeaDock(){const h=e232Harbor();return {x:h.x-150,y:h.y};}
     try{const d=e232SeaDock();if(typeof ships!=='undefined')for(const s of ships){
       if(s&&s.state==='home'&&!s.gone&&Math.hypot(s.x-d.x,s.y-d.y)<120&&typeof e162Exit==='function')e162Exit(s,true);}
     }catch(e){e232berr2(e);}return r;};}
+// E233: FIX the live 232B map shot — a strip of deep sea showed east of the
+// peninsula (world past WX1 is filled as ocean). Land in the east-band now
+// continues off the EAST world/map edge with no water gap, in the world view,
+// the minimap and the big map. Rounded west tip and N/S coasts unchanged.
+const E233={v:1,pad:8000};
+function e233err(e){try{if(typeof E232B!=='undefined'&&E232B&&!E232B.err)E232B.err=String((e&&e.message)||e).slice(0,180);}catch(_e){}}
+function e233WX(){return (typeof WX1==='number'?WX1:12800);}
+function e233InNeck(y,pad){pad=pad||0;return Math.abs(y-E232.cy)<E232.ry+pad;}
+
+{const _el=e232Land;e232Land=function(x,y){try{if(_el(x,y))return true;
+    // continue the east-band off the world edge (no water cap at WX1)
+    if(x>=E232.cx&&x<=e233WX()+E233.pad&&e233InNeck(y,0))return true;
+  }catch(e){e233err(e);}return false;};}
+{const _cs=e232CoastShallow;e232CoastShallow=function(x,y){try{if(_cs(x,y))return true;
+    if(e232Land(x,y))return false;
+    if(x>=E232.cx-20&&x<=e233WX()+E233.pad){const ay=Math.abs(y-E232.cy);if(ay>=E232.ry&&ay<E232.ry+90)return true;}
+  }catch(e){e233err(e);}return false;};}
+
+// paint land in the gameplay view for x>WX1 so a zoomed-out camera never
+// shows a deep-sea strip east of the peninsula. Hook gfxPost so 2P split
+// (which calls the inner drawWorld per pane) gets the fill in each view,
+// while the world transform is still active.
+function e233DrawEastFill(){
+  if(typeof cam==='undefined'||typeof ctx==='undefined'||typeof E232==='undefined')return;
+  const WX=e233WX(),z=cam.z||1,vw=(typeof VW==='number'?VW:1280)/z,vh=(typeof VH==='number'?VH:800)/z;
+  const vx1=cam.x+vw/2+80,vy0=cam.y-vh/2-80,vy1=cam.y+vh/2+80;
+  if(vx1<=WX)return;
+  const y0=E232.cy-E232.ry,y1=E232.cy+E232.ry;
+  if(vy1<y0||vy0>y1)return;
+  const x0=WX,w=Math.min(vx1,WX+E233.pad)-x0;
+  if(w<=0)return;
+  ctx.save();
+  ctx.fillStyle='#c8b07a';ctx.fillRect(x0,y0,w,y1-y0);
+  ctx.fillStyle='#d4c08a';
+  for(let yy=y0;yy<y1;yy+=28)ctx.fillRect(x0,yy,w,10);
+  // N/S beach fringe continues off the edge too
+  ctx.fillStyle='#d4c08a';ctx.fillRect(x0,y0-12,w,12);ctx.fillRect(x0,y1,w,12);
+  ctx.restore();
+}
+{const _gp=typeof gfxPost==='function'?gfxPost:null;
+  if(_gp)gfxPost=function(){try{e233DrawEastFill();}catch(e){e233err(e);}return _gp.apply(this,arguments);};}
+
+// minimap + big map: stamp the east neck flush to the map's right edge so the
+// peninsula clearly joins the frame (also after fog, a 0% explored minimap
+// would otherwise hide the attachment).
+{const _dm=drawMap;drawMap=function(mmx,mmy,mmw,big){const r=_dm.apply(this,arguments);
+  try{if(typeof E232==='undefined'||typeof WX0!=='number')return r;
+    const s=mmw/(WX1-WX0),Y=y=>mmy+(y-WY0)*s,X=x=>mmx+(x-WX0)*s;
+    const yA=Y(E232.cy-E232.ry),yB=Y(E232.cy+E232.ry),h=yB-yA;
+    const xR=mmx+mmw,xL=Math.min(X(E232.cx+E232.rx*0.7),xR-3);
+    if(h>0&&xR>xL){ctx.fillStyle=big?'#c8b07a':'#c4ae7a';ctx.fillRect(xL,yA,xR-xL+0.5,h);}
+  }catch(e){e233err(e);}return r;};}
+
+if(typeof E232B==='object'&&E232B)E232B.u233=1;
+// E233 u1-4: develop the WHOLE Empire land (no bare sand); vibrant markets,
+// crowds, banners, gardens, carts; U walls run to the east world edge and
+// enclose the bands; city appears to go on forever past the edge (haze).
+function e233NeckR(){return Math.max(E232.ry,E232.wr[0]+36);}
+{const _el=e232Land;e232Land=function(x,y){try{if(_el(x,y))return true;
+    if(x>=E232.cx&&x<=e233WX()+E233.pad&&Math.abs(y-E232.cy)<e233NeckR())return true;
+  }catch(e){e233err(e);}return false;};}
+{const _cs=e232CoastShallow;e232CoastShallow=function(x,y){try{if(_cs(x,y))return true;
+    if(e232Land(x,y))return false;
+    const R=e233NeckR(),ay=Math.abs(y-E232.cy);
+    if(x>=E232.cx-20&&x<=e233WX()+E233.pad&&ay>=R&&ay<R+90)return true;
+  }catch(e){e233err(e);}return false;};}
+{const _ua=e232UArmE;e232UArmE=function(i){try{return e233WX();}catch(e){e233err(e);}return _ua.apply(this,arguments);};}
+
+function e233Hash(i){return ((i*1103515245+12345)>>>0)/4294967296;}
+function e233ExtendPlan(){
+  if(E233.extended)return;
+  try{
+    const WX=e233WX(),cx=E232.cx,cy=E232.cy,wr=E232.wr;
+    E232.capB=Math.max(E232.capB||110,150);E232.capC=Math.max(E232.capC||36,48);E232.capDraw=Math.max(E232.capDraw||70,90);
+    for(const p of (E232.planT||[])){if(p&&(p.leg==='nEnd'||p.leg==='sEnd')){p.x=WX;p.y=cy+(p.leg==='nEnd'?-1:1)*wr[p.ring];}}
+    for(const t of (E232.tow||[])){if(!t||t.dead)continue;
+      for(let i=0;i<wr.length;i++){if(t.x>cx+300&&(Math.abs(t.y-(cy-wr[i]))<10||Math.abs(t.y-(cy+wr[i]))<10)){t.x=WX;t.y=t.y<cy?cy-wr[i]:cy+wr[i];}}}
+    // dense city in the newly enclosed east bands (real buildings, still under capB)
+    const styles=[[40,30,'#6a2428','#c9a24a'],[34,28,'#5a3028','#b89040'],[46,26,'#4a3a32','#8a3020'],[30,30,'#6a5a4c','#d8c090'],[42,24,'#3a2a22','#a04030'],[36,28,'#5a2838','#e0b050'],[32,22,'#2a3a4a','#c07040']];
+    function addB(x,y,st,ring){if(!e232Land(x,y)||e232WallHit(x,y)||Math.hypot(x-cx,y-cy)<E232.fort+40)return;
+      if(typeof e232InsideU==='function'&&!e232InsideU(x,y,0))return;
+      E232.planB.push({x,y,w:st[0],h:st[1],wall:st[2],roof:st[3],ring:ring||0,e233:1});}
+    for(let i=0;i<36;i++){const t=e233Hash(i),st=styles[i%styles.length];
+      const x=cx+80+t*(WX-cx-160),y=cy-wr[0]+50+e233Hash(i+17)*(wr[0]*2-100);addB(x,y,st,0);}
+    for(let i=0;i<22;i++){const t=e233Hash(i+50),st=styles[i%styles.length];
+      const x=cx+60+t*(WX-cx-140),y=cy-wr[1]+40+e233Hash(i+70)*(wr[1]*2-80);addB(x,y,st,1);}
+    for(let i=0;i<16;i++){const t=e233Hash(i+90),st=styles[i%styles.length];
+      const x=cx+50+t*(WX-cx-120),y=cy-wr[2]+36+e233Hash(i+110)*(wr[2]*2-70);addB(x,y,st,2);}
+    // extra civilians in the east bands
+    for(let i=0;i<12;i++){const x=cx+120+e233Hash(i+200)*(WX-cx-200),y=cy-200+e233Hash(i+220)*400;
+      if(e232Land(x,y)&&e232InsideU(x,y,0))E232.planC.push({x,y,ring:0,e233:1});}
+    // more fountains along the east plazas
+    if(E232B&&E232B.fount){const extra=[[WX-160,cy],[WX-160,cy-200],[WX-160,cy+200],[WX-420,cy],[WX-420,cy-160],[WX-420,cy+160],[WX-700,cy-90],[WX-700,cy+90]];
+      for(let i=0;i<extra.length;i++){const p=extra[i];if(!e232Land(p[0],p[1]))continue;
+        E232B.fount.push({x:p[0],y:p[1],id:100+i,state:'ok',e233:1});}}
+    // cheap decor: stalls, gardens, carts, estates, awnings (drawn, not units)
+    E233.decor=[];
+    const awn=['#c03030','#e0b040','#2e6a9a','#6a2a7a','#d06030','#3a8a4a'];
+    for(let i=0;i<48;i++){const x=cx+40+e233Hash(i+300)*(WX-cx-80),y=cy-(wr[0]-50)+e233Hash(i+330)*(wr[0]*2-100);
+      if(!e232Land(x,y)||e232WallHit(x,y))continue;
+      E233.decor.push({k:'stall',x,y,c:awn[i%awn.length],w:18+i%8,h:12+i%6});}
+    for(let i=0;i<20;i++){const x=cx+e233Hash(i+400)*(WX-cx),side=i%2?1:-1,y=cy+side*(wr[0]+18+e233Hash(i+420)*40);
+      if(!e232Land(x,y))continue;
+      E233.decor.push({k:'garden',x,y,r:16+i%10});}
+    for(let i=0;i<10;i++){const x=cx+80+e233Hash(i+500)*(WX-cx-160),y=cy-80+e233Hash(i+520)*160;
+      if(!e232Land(x,y)||e232WallHit(x,y))continue;
+      E233.decor.push({k:'cart',x,y,ang:e233Hash(i+540)*6.28});}
+    // bustling crowd dots (animated at draw time)
+    E233.crowd=[];
+    for(let i=0;i<64;i++){const x=cx-200+e233Hash(i+600)*(WX-cx+200),y=cy-wr[0]+30+e233Hash(i+620)*(wr[0]*2-60);
+      if(!e232Land(x,y)||e232WallHit(x,y))continue;
+      E233.crowd.push({x,y,c:awn[i%awn.length],sp:18+e233Hash(i+640)*22,ph:e233Hash(i+660)*6.28,r:sideOf(i)});}
+    E233.extended=1;
+  }catch(e){e233err(e);E233.extended=1;}}
+function sideOf(i){return i%2?1:-1;}
+
+{const _pl=e232Plan;e232Plan=function(){const r=_pl.apply(this,arguments);try{e233ExtendPlan();}catch(e){e233err(e);}return r;};}
+
+// no bare sand on Empire land: pave inside the U, gardens in the N/S strip, thin beach only at the waterline
+function e233Paint(){
+  if(typeof TERR==='undefined'||!TERR)return;
+  try{const c=TERR.getContext('2d'),ts=TS,WX=e233WX(),R=e233NeckR();
+    const x0=Math.max(WX0,E232.cx-E232.rx-48),y0=Math.max(WY0,E232.cy-R-96),x1=Math.min(WX,WX),y1=Math.min(WY1,E232.cy+R+96);
+    for(let wy=y0;wy<y1;wy+=ts)for(let wx=x0;wx<x1;wx+=ts){
+      const mx=wx+ts/2,my=wy+ts/2;if(!e232Land(mx,my)&&!e232CoastShallow(mx,my))continue;
+      const tx=(wx-WX0)/ts,ty=(wy-WY0)/ts;
+      if(e232CoastShallow(mx,my)&&!e232Land(mx,my)){c.fillStyle=(wx+wy)%3?'#c8b07a':'#d4c08a';c.fillRect(tx,ty,1.15,1.15);continue;}
+      if(!e232Land(mx,my))continue;
+      if(typeof e232Paved==='function'&&e232Paved(mx,my)){
+        const c1=(Math.floor(wx/16)+Math.floor(wy/16))%2,c2=(Math.floor(wx/48)+Math.floor(wy/48))%3;
+        c.fillStyle=c2===0?(c1?'#8a8490':'#7a7480'):c1?'#9a8e7c':'#8a7e6c';
+      }else{
+        // gardens / lawns — no open sand on developed land
+        const g=(Math.floor(wx/32)+Math.floor(wy/32))%3;
+        c.fillStyle=g===0?'#4a7a3a':g===1?'#3e6a34':'#5a8a44';
+      }
+      c.fillRect(tx,ty,1.15,1.15);}
+    E233.painted=1;E232B.hqPainted=1;E232.painted=1;
+  }catch(e){e233err(e);}}
+{const _pt=e232PaintTerr;e232PaintTerr=function(){const r=_pt.apply(this,arguments);try{e233Paint();}catch(e){e233err(e);}return r;};}
+
+function e233DrawDecor(){
+  if(!E233.extended)e233ExtendPlan();
+  if(!E233.decor||typeof cam==='undefined')return;
+  const z=cam.z||1,vw=(VW||1280)/z,vh=(VH||800)/z,x0=cam.x-vw/2-40,y0=cam.y-vh/2-40,x1=cam.x+vw/2+40,y1=cam.y+vh/2+80;
+  const lo=z<0.55,cap=lo?36:70;let n=0;const t=(typeof G!=='undefined'&&G&&G.t)||0;
+  for(const d of E233.decor){if(n>=cap)break;if(!d||d.x<x0||d.x>x1||d.y<y0||d.y>y1)continue;n++;
+    if(d.k==='stall'){ell(d.x+3,d.y+4,10,4,'rgba(0,0,0,.22)');rect(d.x-d.w/2,d.y-d.h,d.w,d.h,'#5a4a3a');
+      poly([d.x-d.w/2-2,d.y-d.h,d.x,d.y-d.h-10,d.x+d.w/2+2,d.y-d.h],d.c);}
+    else if(d.k==='garden'){ell(d.x,d.y,d.r,d.r*0.7,'#3a6a32');ell(d.x-4,d.y-2,d.r*0.45,d.r*0.35,'#4a8a3c');if(!lo)ell(d.x+3,d.y+1,5,4,'#c05070');}
+    else if(d.k==='cart'){ctx.save();ctx.translate(d.x,d.y);ctx.rotate(d.ang||0);
+      rect(-10,-5,20,10,'#7a4a28');ell(-6,6,4,4,'#2a2a2a');ell(6,6,4,4,'#2a2a2a');ctx.restore();}}
+  if(E233.crowd){let c=0,ccap=lo?24:48;
+    for(const u of E233.crowd){if(c>=ccap)break;if(u.x<x0||u.x>x1||u.y<y0||u.y>y1)continue;c++;
+      const ox=Math.cos(t*u.sp*0.15+u.ph)*22,oy=Math.sin(t*u.sp*0.12+u.ph)*10;
+      const x=u.x+ox,y=u.y+oy;if(typeof e232WallHit==='function'&&e232WallHit(x,y))continue;
+      ell(x,y,3.2,2.2,'#1a1a18');rect(x-2.2,y-8,4.4,7,u.c);ell(x,y-10,2.2,2.2,'#f0c8a0');}}
+  // colorful banners along the long east arms (culled)
+  const wr=E232.wr,cx=E232.cx,cy=E232.cy,e=e232UArmE(0);
+  for(let i=0;i<wr.length;i++){const R=wr[i],cols=i===0?['#8a1020','#c9a24a','#2e6a9a']:['#8a1020','#c9a24a'];
+    const nB=lo?4:8;for(let k=0;k<nB;k++){const x=cx+80+(k+0.5)/nB*(e-cx-80);
+      for(const sy of[-1,1]){const y=cy+sy*R-26;if(x<x0||x>x1||y<y0||y>y1)continue;
+        rect(x-1,y-20,3,20,'#3a2a20');poly([x+2,y-20,x+16,y-14,x+2,y-6],cols[k%cols.length]);}}}}
+{const _d=e232Draw;e232Draw=function(){const r=_d.apply(this,arguments);try{e233DrawDecor();}catch(e){e233err(e);}return r;};}
+
+// city continues off the east edge: faded walls, villas, stalls, then haze (not sea)
+function e233DrawEastFill(){
+  if(typeof cam==='undefined'||typeof ctx==='undefined'||typeof E232==='undefined')return;
+  const WX=e233WX(),z=cam.z||1,vw=(typeof VW==='number'?VW:1280)/z,vh=(typeof VH==='number'?VH:800)/z;
+  const vx1=cam.x+vw/2+80,vy0=cam.y-vh/2-80,vy1=cam.y+vh/2+80;
+  if(vx1<=WX)return;
+  const R=e233NeckR(),y0=E232.cy-R,y1=E232.cy+R;
+  if(vy1<y0||vy0>y1)return;
+  const x0=WX,w=Math.min(vx1,WX+E233.pad)-x0;if(w<=0)return;
+  const cy=E232.cy,wr=E232.wr;
+  ctx.save();
+  // developed ground continuing off the edge (paved / gardens, never deep sea)
+  ctx.fillStyle='#8a8490';ctx.fillRect(x0,cy-wr[0],w,wr[0]*2);
+  ctx.fillStyle='#4a7a3a';ctx.fillRect(x0,y0,w,cy-wr[0]-y0);ctx.fillRect(x0,cy+wr[0],w,y1-(cy+wr[0]));
+  // fading building / villa / stall silhouettes, getting paler and smaller eastward
+  const bands=[[0,'#6a2428','#c9a24a'],[1,'#5a3028','#b89040'],[2,'#4a3a32','#8a3020']];
+  for(let k=0;k<18;k++){const f=k/18,x=x0+40+f*Math.min(w,900),fade=1-f*0.85;
+    const ring=k%3,Rin=wr[ring]-50,yy=cy-Rin+((k*47)%(Rin*2));
+    ctx.globalAlpha=Math.max(0.12,fade);
+    rect(x-10,yy-18,22-f*8,24-f*8,bands[ring][1]);rect(x-10,yy-22,22-f*8,5,bands[ring][2]);}
+  ctx.globalAlpha=1;
+  // wall arms continue off the edge, fading
+  for(let i=0;i<wr.length;i++){const th=i===0?28:i===1?22:18,Rin=wr[i];
+    const grd=ctx.createLinearGradient(x0,0,x0+Math.min(w,800),0);
+    grd.addColorStop(0,i===0?'#8a7a64':'#9a8c74');grd.addColorStop(1,'rgba(200,190,170,0)');
+    ctx.strokeStyle=grd;ctx.lineWidth=th;ctx.lineCap='butt';
+    ctx.beginPath();ctx.moveTo(x0,cy-Rin);ctx.lineTo(x0+w,cy-Rin);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x0,cy+Rin);ctx.lineTo(x0+w,cy+Rin);ctx.stroke();}
+  // haze / distance veil so the city recedes, never a sea strip
+  const hz=ctx.createLinearGradient(x0,0,x0+Math.min(w,1200),0);
+  hz.addColorStop(0,'rgba(230,215,180,0)');hz.addColorStop(0.45,'rgba(230,215,180,.18)');hz.addColorStop(1,'rgba(235,225,200,.55)');
+  ctx.fillStyle=hz;ctx.fillRect(x0,y0-20,w,y1-y0+40);
+  ctx.restore();
+}
+
+{const _dm=drawMap;drawMap=function(mmx,mmy,mmw,big){const r=_dm.apply(this,arguments);
+  try{if(typeof E232==='undefined'||typeof WX0!=='number')return r;
+    const s=mmw/(WX1-WX0),Y=y=>mmy+(y-WY0)*s,X=x=>mmx+(x-WX0)*s;
+    const yA=Y(E232.cy-e233NeckR()),yB=Y(E232.cy+e233NeckR()),h=yB-yA;
+    const xR=mmx+mmw,xL=Math.min(X(E232.cx+E232.rx*0.5),xR-3);
+    if(h>0&&xR>xL){ctx.fillStyle=big?'#7a7480':'#7e7884';ctx.fillRect(xL,Y(E232.cy-E232.wr[0]),xR-xL+0.5,Y(E232.cy+E232.wr[0])-Y(E232.cy-E232.wr[0]));
+      ctx.fillStyle=big?'#4a7a3a':'#4a7240';ctx.fillRect(xL,yA,xR-xL+0.5,Y(E232.cy-E232.wr[0])-yA);
+      ctx.fillRect(xL,Y(E232.cy+E232.wr[0]),xR-xL+0.5,yB-Y(E232.cy+E232.wr[0]));}
+  }catch(e){e233err(e);}return r;};}
+
+{const _ng=newGame;newGame=function(){const r=_ng.apply(this,arguments);
+  try{E233.extended=0;E233.painted=0;E233.decor=E233.decor||[];E233.crowd=E233.crowd||[];}catch(e){}return r;};}
+{const _st=e232Stream;e232Stream=function(dt){try{if(!E233.extended&&E232.planned)e233ExtendPlan();}catch(e){}
+  return _st.apply(this,arguments);};}
+
+E233.u14=1;
