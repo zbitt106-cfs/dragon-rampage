@@ -9865,3 +9865,498 @@ E234.fix3=1;
   try{return _wm.apply(this,arguments);}finally{nrSpawn=_ns;}
 };}
 E234.fix4=1;
+// E235 (Zack 7:09 AM EST Dec 1): move Emperor Teddy's castle further EAST toward
+// the east map edge; remove fountains from the castle itself (district / city
+// fountains stay, civilian firefighting still works); make it a real castle in
+// the same style as King William's (keep, towers, battlements, gate), still
+// impressive; three sideways-U curtain walls with MORE space between them so
+// there are three distinct districts you pass through before the castle in the
+// innermost ring. Arms still run to the east map edge, scorpion towers remain,
+// districts stay packed. Teddy fight, carry, ransom, chase and the L5 lock are
+// unchanged.
+const E235={v:1,err:null,cx:12340,cy:3920,wr:[640,350,170],
+  bw:220,bh:176,th:22,gateW:58,planned:0};
+function e235err(e){try{E235.err=String((e&&e.message)||e).slice(0,180);}catch(_e){}}
+function e235Door(){return {x:E235.cx-E235.bw/2-8,y:E235.cy};}
+function e235InBailey(x,y,pad){pad=pad||0;return Math.abs(x-E235.cx)<E235.bw/2+pad&&Math.abs(y-E235.cy)<E235.bh/2+pad;}
+function e235OnCastleWall(x,y,tol){tol=tol||14;
+  const x0=E235.cx-E235.bw/2,x1=E235.cx+E235.bw/2,y0=E235.cy-E235.bh/2,y1=E235.cy+E235.bh/2;
+  const onN=Math.abs(y-y0)<tol&&x>=x0-tol&&x<=x1+tol;
+  const onS=Math.abs(y-y1)<tol&&x>=x0-tol&&x<=x1+tol;
+  const onE=Math.abs(x-x1)<tol&&y>=y0-tol&&y<=y1+tol;
+  const onW=Math.abs(x-x0)<tol&&y>=y0-tol&&y<=y1+tol;
+  if(onW&&Math.abs(y-E235.cy)<E235.gateW/2)return false;
+  return !!(onN||onS||onE||onW);}
+function e235Gaps(){const w=E232.wr;return {d01:w[0]-w[1],d12:w[1]-w[2],ok:w[0]-w[1]>=250&&w[1]-w[2]>=160};}
+
+// wider U spacing (curve center / harbor / west tip stay at E232.cx)
+E232.wr=E235.wr.slice();
+
+{const _fd=e232FortDoor;e232FortDoor=function(){try{return e235Door();}catch(e){e235err(e);}return _fd.apply(this,arguments);};}
+{const _wh=e232WallHit;e232WallHit=function(x,y){try{if(e235OnCastleWall(x,y,16))return true;}catch(e){e235err(e);}return _wh.apply(this,arguments);};}
+
+function e235PlaceFount(){
+  try{
+    if(!E232B||!E232B.fount)return;
+    const cx=E232.cx,cy=E232.cy,wr=E232.wr,WX=(typeof e233WX==='function'?e233WX():(typeof WX1==='number'?WX1:12800));
+    // drop any fountain on the castle itself; keep district / east-edge ones
+    E232B.fount=E232B.fount.filter(f=>f&&f.state!=='gone'&&!e235InBailey(f.x,f.y,56));
+    const have=E232B.fount,near=(x,y)=>have.some(f=>Math.hypot(f.x-x,f.y-y)<80);
+    const mid01=cx-(wr[0]+wr[1])/2,mid12=cx-(wr[1]+wr[2])/2,mid2=(cx+E235.cx)/2;
+    const spots=[
+      // outer district (between U0 and U1)
+      [mid01,cy],[cx-80,cy-(wr[0]+wr[1])/2],[cx-80,cy+(wr[0]+wr[1])/2],[cx+200,cy-(wr[0]+wr[1])/2],[cx+200,cy+(wr[0]+wr[1])/2],
+      // middle district (between U1 and U2)
+      [mid12,cy],[cx+40,cy-(wr[1]+wr[2])/2],[cx+40,cy+(wr[1]+wr[2])/2],[cx+260,cy-(wr[1]+wr[2])/2],[cx+260,cy+(wr[1]+wr[2])/2],
+      // inner district, WEST of the castle (the approach you walk before the gate)
+      [mid2,cy],[mid2-80,cy-wr[2]*0.45],[mid2-80,cy+wr[2]*0.45],[E235.cx-E235.bw/2-90,cy],
+      // east of the castle, still in the inner ring (not on the bailey)
+      [E235.cx+E235.bw/2+80,cy],[WX-200,cy],[WX-420,cy]
+    ];
+    let id=2350;
+    for(const s of spots){
+      const x=s[0],y=s[1];
+      if(e235InBailey(x,y,56)||!e232Land(x,y)||e232WallHit(x,y)||near(x,y))continue;
+      if(typeof e232Paved==='function'&&!e232Paved(x,y)&&typeof e232InsideU==='function'&&!e232InsideU(x,y,0))continue;
+      have.push({x,y,kind:'fountain',state:'ok',id:id++,hp:80,maxHp:80,e232:1,e232f:1,e235:1});
+    }
+  }catch(e){e235err(e);}}
+
+function e235AfterPlan(){
+  if(E235.planned)return;
+  try{
+    const cx=E232.cx,cy=E232.cy,wr=E232.wr,styles=[[40,30,'#6a2428','#c9a24a'],[34,28,'#5a3028','#b89040'],[46,26,'#4a3a32','#8a3020'],[30,30,'#6a5a4c','#d8c090'],[42,24,'#3a2a22','#a04030'],[36,28,'#5a2838','#e0b050']];
+    function tooClose(x,y){return e235InBailey(x,y,36);}
+    E232.planB=(E232.planB||[]).filter(p=>p&&!tooClose(p.x,p.y));
+    E232.planC=(E232.planC||[]).filter(p=>p&&!tooClose(p.x,p.y));
+    E232.planS=(E232.planS||[]).filter(p=>p&&!tooClose(p.x,p.y));
+    if(E232.bld){E232.bld=E232.bld.filter(b=>b&&!tooClose(b.x,b.y));E232.nB=E232.bld.length;}
+    if(E232.civ){E232.civ=E232.civ.filter(u=>u&&!tooClose(u.x,u.y));E232.nC=E232.civ.length;}
+    if(E233&&E233.decor)E233.decor=E233.decor.filter(d=>d&&!tooClose(d.x,d.y));
+    if(E233&&E233.crowd)E233.crowd=E233.crowd.filter(u=>u&&!tooClose(u.x,u.y));
+    function addB(x,y,ring){
+      if(!e232Land(x,y)||e232WallHit(x,y)||tooClose(x,y))return;
+      if(typeof e232InsideU==='function'&&!e232InsideU(x,y,0))return;
+      const st=styles[(E232.planB.length||0)%styles.length];
+      E232.planB.push({x,y,w:st[0],h:st[1],wall:st[2],roof:st[3],ring,e235:1});}
+    // pack the old west-curve courtyard (now a district) and the wider bands west of the new castle
+    for(let i=0;i<18;i++){const a=i/18*Math.PI*2,r=70+i%3*22;addB(cx+Math.cos(a)*r,cy+Math.sin(a)*r*0.85,0);}
+    for(let i=0;i<14;i++){const x=cx-wr[0]+50+i*28,y=cy-((wr[0]+wr[1])/2)+((i%2)?30:-30);addB(x,y,0);}
+    for(let i=0;i<12;i++){const x=cx-wr[1]+40+i*30,y=cy-((wr[1]+wr[2])/2)+((i%2)?24:-24);addB(x,y,1);}
+    for(let i=0;i<16;i++){const x=cx+40+i*((E235.cx-E235.bw/2-cx-80)/16),y=cy+((i%2)?-1:1)*(wr[2]*0.45);addB(x,y,2);}
+    for(let i=0;i<10;i++){const x=cx+60+i*36,y=cy+((i%2)?-55:55);addB(x,y,2);}
+    // civilians along the west-to-east approach through the three districts
+    for(let i=0;i<10;i++){
+      const x=cx-wr[0]+80+i*((E235.cx-cx-40)/10),y=cy+((i%2)?-36:36);
+      if(e232Land(x,y)&&!tooClose(x,y)&&!e232WallHit(x,y))E232.planC.push({x,y,ring:i<4?0:i<7?1:2,e235:1});}
+    e235PlaceFount();
+    E235.planned=1;
+  }catch(e){e235err(e);E235.planned=1;}}
+{const _pl=e232Plan;e232Plan=function(){const r=_pl.apply(this,arguments);try{e235AfterPlan();}catch(e){e235err(e);}return r;};}
+
+function e235DrawCastle(){
+  const x=E235.cx,y=E235.cy,W=E235.bw,H=E235.bh,th=E235.th,x0=x-W/2,y0=y-H/2,x1=x+W/2,y1=y+H/2,gw=E235.gateW;
+  const z=(typeof cam!=='undefined'&&cam.z)||1,vw=(typeof VW==='number'?VW:1280)/z,vh=(typeof VH==='number'?VH:800)/z;
+  const vis=(px,py)=>px>cam.x-vw/2-80&&px<cam.x+vw/2+80&&py>cam.y-vh/2-80&&py<cam.y+vh/2+160;
+  if(!vis(x,y)&&!vis(x0,y0)&&!vis(x1,y1))return;
+  ell(x+10,y1+8,W*0.55,22,'rgba(0,0,0,.32)');
+  const wallCol='#8d8d92',wallDk='#7a7a82',merl='#b0b0b6',stone='#9c9ca2';
+  function wall(rx,ry,rw,rh){rect(rx,ry,rw,rh,wallCol);rect(rx,ry+rh-5,rw,5,wallDk);}
+  wall(x0-th/2,y0-th/2,W+th,th);wall(x0-th/2,y1-th/2,W+th,th);
+  wall(x0-th/2,y0,th,H);wall(x1-th/2,y0,th,H);
+  // merlons (battlements), culled
+  for(let px=x0;px<x1;px+=22){
+    if(vis(px,y0)){rect(px,y0-th/2-8,12,9,merl);rect(px,y0-th/2+1,12,2,'#7a7a82');}
+    if(Math.abs(px-x)>gw/2+8&&vis(px,y1)){rect(px,y1-th/2-8,12,9,merl);}}
+  for(let py=y0+10;py<y1-8;py+=22){
+    if(vis(x0,py))rect(x0-th/2-2,py-8,9,12,merl);
+    if(vis(x1,py))rect(x1-th/2-2,py-8,9,12,merl);}
+  // west gate opening (paved road through the wall) + arch
+  rect(x0-th/2-2,y-gw/2,th+8,gw,'#7a7480');
+  rect(x0-th/2-2,y-gw/2,th+8,8,wallCol);rect(x0-th/2-2,y+gw/2-8,th+8,8,wallCol);
+  // grand gold doors, slightly inside the arch
+  rect(x0-6,y-22,16,44,'#3a2a20');rect(x0-3,y-18,12,36,'#c9a24a');rect(x0+2,y-18,3,36,'#8a6a20');
+  poly([x0-10,y-24,x0+10,y-44,x0+14,y-24],'#6a6a72');
+  // corner towers — William-style round towers with merlons and slate caps
+  function tow(tx,ty,r,h,roof){
+    if(!vis(tx,ty))return;
+    ell(tx+5,ty+6,r+3,r*0.55,'rgba(0,0,0,.3)');
+    rect(tx-r,ty-h,2*r,h,stone);ell(tx,ty-h,r,r*0.6,'#a4a4aa');
+    for(let i=-r;i<r;i+=9)rect(tx+i,ty-h-7,5,8,merl);
+    if(roof)poly([tx-r-4,ty-h-4,tx,ty-h-46,tx+r+4,ty-h-4],roof);
+    rect(tx-5,ty-h+18,10,14,'#2a2a3a');}
+  const roofSlate='#7e8290';
+  tow(x0,y0+8,26,40,roofSlate);tow(x1,y0+8,26,40,roofSlate);
+  tow(x0,y1+8,26,36,roofSlate);tow(x1,y1+8,26,36,roofSlate);
+  // gatehouse towers flanking the west gate
+  tow(x0,y-gw/2-18,22,48,roofSlate);tow(x0,y+gw/2+18,22,48,roofSlate);
+  // keep (great hall) toward the east end of the bailey, gabled slate roof
+  const kx=x+28,ky=y-6,kw=150,kH=54;
+  rect(kx-kw/2,ky-kH,kw,kH,stone);rect(kx-kw/2,ky-kH,kw,6,'#b0b0b6');
+  poly([kx-kw/2-8,ky-kH,kx,ky-kH-38,kx+kw/2+8,ky-kH],roofSlate);
+  poly([kx,ky-kH-38,kx+kw/2+8,ky-kH,kx+kw/4,ky-kH],'#6a6e7a');
+  line(kx-kw/2-6,ky-kH,kx,ky-kH-36,'#c9a24a',2);line(kx+kw/2+6,ky-kH,kx,ky-kH-36,'#c9a24a',2);
+  for(const u of[-48,-24,24,48]){rect(kx+u-5,ky-36,10,16,'#2a2a3a');rect(kx+u-5,ky-36,10,4,'#c9a24a');}
+  rect(kx-12,ky-24,24,24,'#3a2a20');rect(kx-9,ky-20,18,20,'#c9a24a');
+  // taller imperial standard tower at the keep's north-east (William has a tall tower)
+  tow(kx+kw/2-8,ky-kH+20,18,78,'#8a1020');
+  rect(kx+kw/2-9,ky-kH-64,3,22,'#3a2a20');poly([kx+kw/2-6,ky-kH-64,kx+kw/2+16,ky-kH-56,kx+kw/2-6,ky-kH-48],'#c9a24a');
+  // banners on the battlements
+  for(const[bx,by,gold]of[[x-50,y0-8,0],[x+50,y0-8,1],[x0+8,y-70,0],[x1-8,y0+8,1]]){
+    if(!vis(bx,by))continue;
+    rect(bx-1,by-24,3,24,'#3a2a20');poly([bx+2,by-24,bx+18,by-16,bx+2,by-8],gold?'#c9a24a':'#8a1020');}
+  if(typeof ctx!=='undefined'){ctx.font='bold 15px Georgia';ctx.textAlign='center';ctx.fillStyle='#f0e0b0';
+    ctx.fillText("Emperor Teddy's Castle",x,y0-48);}
+}
+
+{const _df=e232DrawFort;e232DrawFort=function(){try{e235DrawCastle();}catch(e){e235err(e);_df.apply(this,arguments);}};}
+
+// map gold mark follows the castle east; peninsula label stays readable
+{const _dm=drawMap;drawMap=function(mmx,mmy,mmw,big){const r=_dm.apply(this,arguments);
+  try{if(typeof WX0!=='number')return r;const s=mmw/(WX1-WX0),X=p=>mmx+(p-WX0)*s,Y=p=>mmy+(p-WY0)*s;
+    ell(X(E235.cx),Y(E235.cy),big?6:3.5,big?4.5:2.8,'#c9a24a');
+  }catch(e){e235err(e);}return r;};}
+if(typeof REGION_LABEL==='object')REGION_LABEL.empire=[E235.cx,E235.cy-200];
+
+{const _ng=newGame;newGame=function(){const r=_ng.apply(this,arguments);
+  try{E235.err=null;if(E232&&E232.planned){E235.planned=0;e235PlaceFount();E235.planned=1;}}catch(e){e235err(e);}return r;};}
+
+function e235Fill(){try{if(typeof G!=='undefined'&&G)G.lvl=Math.max(G.lvl||1,5);
+  if(typeof e232Force==='function')e232Force();
+  if(!E235.planned)e235AfterPlan();
+}catch(e){e235err(e);}}
+// E235 fix: make the east castle larger and more impressive (bigger keep,
+// taller towers, thicker battlements) while staying inside the inner U.
+E235.bw=280;E235.bh=210;E235.th=24;E235.gateW=64;
+function e235DrawCastle(){
+  const x=E235.cx,y=E235.cy,W=E235.bw,H=E235.bh,th=E235.th,x0=x-W/2,y0=y-H/2,x1=x+W/2,y1=y+H/2,gw=E235.gateW;
+  const z=(typeof cam!=='undefined'&&cam.z)||1,vw=(typeof VW==='number'?VW:1280)/z,vh=(typeof VH==='number'?VH:800)/z;
+  const vis=(px,py)=>typeof cam==='undefined'||(px>cam.x-vw/2-80&&px<cam.x+vw/2+80&&py>cam.y-vh/2-80&&py<cam.y+vh/2+160);
+  if(typeof cam!=='undefined'&&!vis(x,y)&&!vis(x0,y0)&&!vis(x1,y1))return;
+  ell(x+12,y1+10,W*0.58,26,'rgba(0,0,0,.36)');
+  const wallCol='#8d8d92',wallDk='#6e6e76',merl='#b8b8be',stone='#9c9ca2';
+  function wall(rx,ry,rw,rh){rect(rx,ry,rw,rh,wallCol);rect(rx,ry+rh-6,rw,6,wallDk);rect(rx,ry,3,rh,'rgba(255,255,255,.08)');}
+  wall(x0-th/2,y0-th/2,W+th,th);wall(x0-th/2,y1-th/2,W+th,th);
+  wall(x0-th/2,y0,th,H);wall(x1-th/2,y0,th,H);
+  for(let px=x0;px<x1;px+=20){
+    if(vis(px,y0)){rect(px,y0-th/2-10,13,11,merl);rect(px,y0-th/2+1,13,2,'#7a7a82');}
+    if(Math.abs(px-x)>gw/2+10&&vis(px,y1))rect(px,y1-th/2-10,13,11,merl);}
+  for(let py=y0+12;py<y1-8;py+=20){
+    if(vis(x0,py))rect(x0-th/2-3,py-9,11,13,merl);
+    if(vis(x1,py))rect(x1-th/2-3,py-9,11,13,merl);}
+  // west gate: paved passage, stone arch, gold doors
+  rect(x0-th/2-4,y-gw/2,th+12,gw,'#7a7480');
+  rect(x0-th/2-4,y-gw/2,th+12,10,wallCol);rect(x0-th/2-4,y+gw/2-10,th+12,10,wallCol);
+  rect(x0-8,y-26,20,52,'#3a2a20');rect(x0-4,y-22,14,44,'#c9a24a');rect(x0+2,y-22,4,44,'#8a6a20');
+  poly([x0-14,y-28,x0+12,y-56,x0+18,y-28],'#6a6a72');
+  function tow(tx,ty,r,h,roof){
+    if(!vis(tx,ty))return;
+    ell(tx+6,ty+8,r+4,r*0.55,'rgba(0,0,0,.32)');
+    rect(tx-r,ty-h,2*r,h,stone);ell(tx,ty-h,r,r*0.62,'#a8a8ae');
+    for(let i=-r;i<r;i+=9)rect(tx+i,ty-h-9,6,10,merl);
+    if(roof)poly([tx-r-5,ty-h-5,tx,ty-h-52,tx+r+5,ty-h-5],roof);
+    rect(tx-6,ty-h+22,12,16,'#2a2a3a');}
+  const slate='#7e8290';
+  tow(x0,y0+10,30,52,slate);tow(x1,y0+10,30,52,slate);
+  tow(x0,y1+10,30,46,slate);tow(x1,y1+10,30,46,slate);
+  tow(x0-4,y-gw/2-22,24,60,slate);tow(x0-4,y+gw/2+22,24,60,slate);
+  // great hall / keep, gabled slate roof, gold ridge — like Castle Aldric, larger
+  const kx=x+36,ky=y-8,kw=176,kH=66;
+  rect(kx-kw/2,ky-kH,kw,kH,stone);rect(kx-kw/2,ky-kH,kw,8,'#b8b8be');
+  poly([kx-kw/2-10,ky-kH,kx,ky-kH-48,kx+kw/2+10,ky-kH],slate);
+  poly([kx,ky-kH-48,kx+kw/2+10,ky-kH,kx+kw/4,ky-kH],'#6a6e7a');
+  line(kx-kw/2-8,ky-kH,kx,ky-kH-46,'#c9a24a',2.4);line(kx+kw/2+8,ky-kH,kx,ky-kH-46,'#c9a24a',2.4);
+  for(const u of[-58,-30,30,58]){rect(kx+u-6,ky-42,12,18,'#2a2a3a');rect(kx+u-6,ky-42,12,5,'#c9a24a');}
+  rect(kx-14,ky-28,28,28,'#3a2a20');rect(kx-10,ky-24,20,24,'#c9a24a');
+  // tall imperial tower (William has a tall tower)
+  tow(kx+kw/2-6,ky-kH+24,20,92,'#8a1020');
+  rect(kx+kw/2-7,ky-kH-76,3,26,'#3a2a20');poly([kx+kw/2-4,ky-kH-76,kx+kw/2+20,ky-kH-66,kx+kw/2-4,ky-kH-56],'#c9a24a');
+  for(const[bx,by,gold]of[[x-70,y0-10,0],[x+70,y0-10,1],[x0+10,y-86,0],[x1-10,y0+10,1],[kx,ky-kH-8,1]]){
+    if(!vis(bx,by))continue;
+    rect(bx-1,by-28,3,28,'#3a2a20');poly([bx+2,by-28,bx+20,by-18,bx+2,by-8],gold?'#c9a24a':'#8a1020');}
+  if(typeof ctx!=='undefined'){ctx.font='bold 16px Georgia';ctx.textAlign='center';ctx.fillStyle='#f0e0b0';
+    ctx.fillText("Emperor Teddy's Castle",x,y0-58);}
+}
+E235.fix1=1;
+// E236 (Zack 7:13 AM EST Dec 1): Jarl James gets a WOODEN castle in King
+// William's shape (keep, towers, battlements, gate) — weaker and more
+// vulnerable to fire, like all wooden structures. Still his home in Midgardhjem.
+// James fight, hoard, carry and ransom are unchanged.
+const E236={v:1,err:null,hp:280};
+function e236err(e){try{E236.err=String((e&&e.message)||e).slice(0,180);}catch(_e){}}
+function e236Tune(h){if(!h||h.kind!=='jarlhall')return h;
+  h.mat='wood';h.e236=1;h.maxHp=E236.hp;
+  if(!(h.hp>0)||h.hp>E236.hp||h.hp===9999)h.hp=E236.hp;
+  return h;}
+if(typeof KDEF==='object'&&KDEF.jarlhall){KDEF.jarlhall.name="Jarl James's wooden castle";KDEF.jarlhall.hp=E236.hp;delete KDEF.jarlhall.stone;}
+if(typeof STRUCT_NAME==='object')STRUCT_NAME.jarlhall="Jarl James's wooden castle";
+{const _p=jjPlant;jjPlant=function(){const r=_p.apply(this,arguments);try{e236Tune(jjHall());}catch(e){e236err(e);}return r;};}
+try{if(typeof jjHall==='function')e236Tune(jjHall());}catch(e){}
+
+// the hall can be hurt and burned like any wooden building (no more immunity / HP lock)
+{const _hs=hurtStruct;hurtStruct=function(s,d){
+  if(s&&s.kind==='jarlhall'){
+    try{if(!(d>0)||s.state==='ruin')return;
+      s.hp=Math.max(0,(s.hp||0)-d);if(typeof G!=='undefined'&&G)s.hitT=G.t;
+      if(s.hp<=0){s.hp=0;if(typeof onRuin==='function')onRuin(s);else{s.state='ruin';s.fire=0;}}
+      return;}catch(e){e236err(e);return;}}
+  return _hs.apply(this,arguments);};}
+{const _u=updJJ;updJJ=function(dt){
+  const h=typeof jjHall==='function'?jjHall():null;
+  const snap=h?{hp:h.hp,fire:h.fire,state:h.state,maxHp:h.maxHp}:null;
+  const r=_u.apply(this,arguments);
+  try{if(h&&snap){h.maxHp=E236.hp;h.hp=Math.min(snap.hp,E236.hp);h.fire=snap.fire;h.state=snap.state||h.state;h.mat='wood';h.e236=1;}}catch(e){e236err(e);}
+  return r;};}
+
+function drawJarlHall(s){
+  if(!s)return;
+  const x=s.x,y=s.y,ruin=s.state==='ruin',fire=!!s.fire,W=200,H=150,th=16,x0=x-W/2,y0=y-H/2,x1=x+W/2,y1=y+H/2,gw=48;
+  const wood=ruin?'#5a3a28':'#8a5a32',woodDk=ruin?'#3a2418':'#5a341c',merl=ruin?'#6a4a30':'#a07040',thatch=ruin?'#4a3a22':'#6a5230';
+  ell(x+8,y1+8,W*0.52,20,'rgba(0,0,0,.28)');
+  function wall(rx,ry,rw,rh){rect(rx,ry,rw,rh,wood);for(let i=0;i<rh;i+=7)line(rx,ry+i,rx+rw,ry+i,'rgba(40,20,8,.28)',1);rect(rx,ry+rh-5,rw,5,woodDk);}
+  wall(x0-th/2,y0-th/2,W+th,th);wall(x0-th/2,y1-th/2,W+th,th);
+  wall(x0-th/2,y0,th,H);wall(x1-th/2,y0,th,H);
+  for(let px=x0;px<x1;px+=18){
+    rect(px,y0-th/2-8,11,9,merl);
+    if(Math.abs(px-x)>gw/2+8)rect(px,y1-th/2-8,11,9,merl);}
+  // south-facing gate (door used by jjDoor at y+16)
+  rect(x-gw/2,y1-th/2-2,gw,th+6,'#6a4a30');
+  rect(x-16,y1-22,32,28,'#3a2416');rect(x-12,y1-18,24,22,'#5a3a1c');
+  function tow(tx,ty,r,h){
+    ell(tx+4,ty+6,r+3,r*0.5,'rgba(0,0,0,.26)');
+    rect(tx-r,ty-h,2*r,h,wood);for(let i=0;i<h;i+=7)line(tx-r,ty-h+i,tx+r,ty-h+i,'rgba(40,20,8,.25)',1);
+    for(let i=-r;i<r;i+=8)rect(tx+i,ty-h-7,5,8,merl);
+    poly([tx-r-3,ty-h-3,tx,ty-h-28,tx+r+3,ty-h-3],thatch);}
+  tow(x0,y0+8,20,36);tow(x1,y0+8,20,36);tow(x0,y1+8,20,32);tow(x1,y1+8,20,32);
+  // wooden keep, gabled thatch roof
+  const kx=x,ky=y-8,kw=120,kH=44;
+  rect(kx-kw/2,ky-kH,kw,kH,wood);for(let i=0;i<kH;i+=7)line(kx-kw/2,ky-kH+i,kx+kw/2,ky-kH+i,'rgba(40,20,8,.25)',1);
+  poly([kx-kw/2-8,ky-kH,kx,ky-kH-32,kx+kw/2+8,ky-kH],thatch);
+  poly([kx,ky-kH-32,kx+kw/2+8,ky-kH,kx+kw/4,ky-kH],'#4a3a20');
+  for(const u of[-36,36]){rect(kx+u-5,ky-28,10,14,'#2a1a10');}
+  rect(kx-10,ky-20,20,20,'#3a2416');
+  // dragon-head gable terminals (still Viking)
+  for(const sd of[-1,1]){line(kx+sd*58,ky-kH-8,kx+sd*72,ky-kH-28,'#3a2416',3);ell(kx+sd*74,ky-kH-30,5,3.5,'#c8a070');}
+  if(fire&&!ruin){for(let i=0;i<5;i++){const ox=-60+i*30,h=10+Math.sin(((typeof G!=='undefined'&&G&&G.t)||0)*8+i)*6;
+    ell(x+ox,y0-8-h,4,7,i%2?'rgba(255,180,40,.85)':'rgba(255,80,20,.8)');}}
+  if(typeof D!=='undefined'&&Math.hypot(D.x-x,D.y-y)<1100){
+    if(typeof jjInit==='function')jjInit();
+    const gold=(typeof G!=='undefined'&&G&&G.jjGold)||0;
+    txt(`🪓 Jarl James's castle · hoard ${gold} gold`,x,y0-52,11,'#ffe0a0','center');
+    if(typeof JJ!=='undefined'&&JJ.phase==='shelter'){const f=JJ.maxHp?JJ.hp/JJ.maxHp:1,w=120;txt('Jarl James is resting by the hearth',x,y0-68,10,'#ffd0a0','center');rect(x-w/2-2,y0-44,w+4,8,'rgba(0,0,0,.6)');rect(x-w/2,y0-42,w*f,4,'#7ad070');}
+    if(typeof JJ!=='undefined'&&JJ.phase==='arm'){const k=Math.min(1,JJ.t/JJ_CFG.arm);rect(x-36,y0-46,72,8,'rgba(0,0,0,.6)');rect(x-34,y0-44,68*k,4,'#ff9a4a');}}
+  if(s.hp<s.maxHp){const w=W*0.6;rect(x-w/2,y1+14,w,5,'#400');rect(x-w/2,y1+14,w*Math.max(0,s.hp/s.maxHp),5,'#d44');}}
+// E237 (Zack 7:15 AM EST Dec 1): 234's extra life covers ALL of Midgard —
+// every village, farm, forest, coast, fjord and hills — not just Midgardhjem.
+// Same iPhone / 2P caps. Units whose home is a settlement are not culled just
+// because the dragon is in another part of Midgard.
+const E237={v:1,err:null};
+function e237err(e){try{E237.err=String((e&&e.message)||e).slice(0,180);}catch(_e){}}
+function e237Settles(){return (typeof e234Settles==='function'?e234Settles():[])||[];}
+function e237Anchors(){
+  const L=[];
+  for(const g of e237Settles())if(g)L.push({x:g.cx,y:g.cy,kind:'vil',name:g.name,g});
+  // farms / hills / forest / coast / fjord across Midgard
+  if(typeof VKH_SITE!=='undefined')for(const S of VKH_SITE){
+    if(!S)continue;
+    L.push({x:S.x+420,y:S.y+80,kind:'farm',name:S.name+'-farm'});
+    L.push({x:S.x-380,y:S.y-120,kind:'forest',name:S.name+'-wood'});
+  }
+  if(typeof VKL!=='undefined'){
+    const cx=VKL.cx,cy=VKL.cy,rx=VKL.rx,ry=VKL.ry;
+    L.push({x:cx,y:cy-ry+120,kind:'coast',name:'north-shore'});
+    L.push({x:cx,y:cy+ry-160,kind:'fjord',name:'south-fjord'});
+    L.push({x:cx-rx*0.55,y:cy-200,kind:'forest',name:'west-woods'});
+    L.push({x:cx+rx*0.4,y:cy+200,kind:'hills',name:'east-hills'});
+    L.push({x:cx,y:10000,kind:'fjord',name:'Ravnfjord-water'});
+  }
+  return L.filter(a=>a&&(typeof vkLandIn!=='function'||a.kind==='fjord'||a.kind==='coast'||vkLandIn(a.x,a.y)));
+}
+function e237NearHome(u,r){
+  r=r||900;
+  if(!u)return false;
+  if(u.e237hx!=null&&Math.hypot(u.x-u.e237hx,u.y-u.e237hy)<r)return true;
+  if(u.home&&Math.hypot(u.x-u.home.x,u.y-u.home.y)<r)return true;
+  if(u.pen&&Math.hypot(u.x-(u.pen.x+(u.pen.w||0)/2),u.y-u.pen.y)<r+80)return true;
+  for(const g of e237Settles())if(g&&Math.hypot(u.x-g.cx,u.y-g.cy)<r)return true;
+  return false;}
+function e237Tag(u,a){if(!u||!a)return u;u.e237=1;u.e237hx=a.x;u.e237hy=a.y;return u;}
+
+{const _c=e234Cull;e234Cull=function(){
+  try{
+    if(typeof units!=='undefined')for(const u of units){
+      if(!u||u.dead||!u.e234)continue;
+      if(typeof e234Near==='function'&&e234Near(u.x,u.y,(E234.cull||3000)+400))continue;
+      if(e237NearHome(u,1100))continue;
+      u.dead=true;u.gone=true;}
+    if(typeof birds!=='undefined')for(const b of birds){
+      if(!b||b.dead||!b.e234)continue;
+      if(typeof e234Near==='function'&&e234Near(b.x,b.y,(E234.cull||3000)+400))continue;
+      if(e237NearHome(b,1400))continue;
+      b.dead=true;}
+    return;
+  }catch(e){e237err(e);}
+  return _c.apply(this,arguments);};}
+
+function e237FillAnchor(a,share){
+  if(!a)return;
+  const cap=e234Caps(),c=e234Count();
+  const kinds=['war','war','thr','ber','war','thr'];
+  const live=['sheep','sheep','cow','pig','chicken','chicken','sheep','goat'];
+  const prey=['rabbit','rabbit','weasel','rabbit'];
+  const birdsK=['gull','gull','crow','crow','duck','gull','crow'];
+  const wantVk=Math.max(2,Math.ceil((cap.vk||0)*share));
+  const wantVil=Math.max(2,Math.ceil((cap.vil||0)*share));
+  const wantLive=Math.max(2,Math.ceil((cap.live||0)*share));
+  const here=(pred)=>{let n=0;if(typeof units!=='undefined')for(const u of units){if(u&&!u.dead&&pred(u)&&Math.hypot(u.x-a.x,u.y-a.y)<700)n++;}return n;};
+  if(a.kind!=='fjord'&&a.kind!=='coast'){
+    let n=here(u=>u.e234&&u.vk);while(n<wantVk&&c.vk<cap.vk){const p=e234Spot(a.x,a.y,60,420,true);if(!p)break;
+      const u=e234MkVk(a.g||e237Settles()[0],kinds[c.vk%kinds.length],p.x,p.y);if(!u)break;e237Tag(u,a);c.vk++;n++;}
+    n=here(u=>u.e234&&u.type==='villager');while(n<wantVil&&c.vil<cap.vil){const p=e234Spot(a.x,a.y,40,360,true);if(!p)break;
+      const u=e234MkVil(p.x,p.y);if(!u)break;e237Tag(u,a);c.vil++;n++;}
+    n=here(u=>u.e234&&u.type==='animal');while(n<wantLive&&c.live<cap.live){const p=e234Spot(a.x,a.y,50,380,true);if(!p)break;
+      const u=e234MkLive(p.x,p.y,live[c.live%live.length]);if(!u)break;e237Tag(u,a);c.live++;n++;}
+  }
+  if(a.kind==='forest'||a.kind==='hills'||a.kind==='vil'){
+    let n=here(u=>u.e234prey||u.role==='mg');let k=0;
+    while(n<3&&c.wild<cap.wild&&k++<4){const p=e234Spot(a.x,a.y,180,900,true);if(!p)break;
+      const u=e234MkPrey(p.x,p.y,prey[c.wild%prey.length]);if(!u)break;e237Tag(u,a);c.wild++;n++;}}
+  if(a.kind==='coast'||a.kind==='fjord'){
+    let k=0;while(c.fish<cap.fish&&k++<3){const p=(typeof e234Spot==='function'?e234Spot(a.x,a.y,40,800,false):null);if(!p)break;
+      const u=e234MkFish(p.x,p.y);if(!u)break;e237Tag(u,a);c.fish++;}
+    k=0;while(c.bird<cap.bird&&k++<3){const p=e234Spot(a.x,a.y,40,700,false)||e234Spot(a.x,a.y,80,600,true);if(!p)break;
+      const u=e234MkBird(birdsK[c.bird%birdsK.length],p.x,p.y);if(!u)break;e237Tag(u,a);c.bird++;}}
+}
+{const _f=e234FillAround;e234FillAround=function(cx,cy){
+  const r=_f.apply(this,arguments);
+  try{
+    const gs=e237Settles(),anchors=e237Anchors();
+    const share=1/Math.max(5,gs.length);
+    for(const g of gs)e237FillAnchor({x:g.cx,y:g.cy,kind:'vil',name:g.name,g},share);
+    for(const a of anchors){if(a.kind==='vil')continue;e237FillAnchor(a,share*0.5);}
+  }catch(e){e237err(e);}
+  return r;};}
+
+{const _p=e234Pop;e234Pop=function(dt){
+  try{
+    if(!G||scene!=='play')return;
+    E234.t=(E234.t||0)+dt;if(E234.t<0.45){return;}E234.t=0;
+    if(typeof e234Cull==='function')e234Cull();
+    const ds=typeof e234Dragons==='function'?e234Dragons():[];
+    let ax=0,ay=0,n=0,near=false;
+    for(const d of ds){if(typeof vkLandIn==='function'&&(vkLandIn(d.x,d.y)||(typeof vkShoreD==='function'&&vkShoreD(d.x,d.y)<1200))){near=true;ax+=d.x;ay+=d.y;n++;}}
+    if(near&&n)e234FillAround(ax/n,ay/n);
+    else if(typeof e234FillAround==='function'){const g=e237Settles()[0];if(g)e234FillAround(g.cx,g.cy);}
+    return;
+  }catch(e){e237err(e);}
+  return _p.apply(this,arguments);};}
+
+function e237Fill(){try{if(typeof e234Fill==='function')e234Fill();
+  const gs=e237Settles();for(const g of gs)if(g)e237FillAnchor({x:g.cx,y:g.cy,kind:'vil',name:g.name,g},1/Math.max(5,gs.length));
+  for(const a of e237Anchors())if(a.kind!=='vil')e237FillAnchor(a,0.08);
+}catch(e){e237err(e);}}
+// E238 (Zack 7:21 AM EST Dec 1): MORE giant moray eels — higher spawn count
+// and density across seas and reefs. iPhone / 2P caps.
+const E238={v:1,err:null,reefs:12,capPer:4,max:36};
+function e238err(e){try{E238.err=String((e&&e.message)||e).slice(0,180);}catch(_e){}}
+function e238Max(){const two=typeof TP!=='undefined'&&TP.on&&TP.dr&&TP.dr[1];return ((E238.max*(two?0.75:1))|0);}
+function e238Count(){let n=0;if(typeof units!=='undefined')for(const u of units)if(u&&!u.dead&&u.kind==='moray')n++;return n;}
+function e238BoostReefs(){
+  try{
+    if(typeof OC==='undefined'||!OC||!OC.reefs)return;
+    if(typeof OC_PLAN==='object')OC_PLAN.reefs=Math.max(OC_PLAN.reefs||6,E238.reefs);
+    const need=E238.reefs,cap=E238.capPer,mx=e238Max();
+    for(const r of OC.reefs){r.cap=Math.max(r.cap||1,cap);r.e238=1;}
+    let guard=0;
+    while(OC.reefs.length<need&&guard++<40){
+      const p=typeof seaPoint==='function'?seaPoint(150,1400,{noDeep:true,avoidIsle:true}):null;
+      if(!p||OC.reefs.some(r=>Math.hypot(r.x-p.x,r.y-p.y)<500))continue;
+      const r=typeof ocReefRocks==='function'?ocReefRocks({x:Math.round(p.x),y:Math.round(p.y),cap}):{x:Math.round(p.x),y:Math.round(p.y),cap,rocks:[],cv:[{x:p.x,y:p.y}]};
+      r.cap=cap;r.e238=1;if(!r.cv||!r.cv.length)r.cv=[{x:r.x,y:r.y},{x:r.x+20,y:r.y-10}];
+      OC.reefs.push(r);}
+    for(let ri=0;ri<OC.reefs.length;ri++){
+      const r=OC.reefs[ri];if(!r)continue;
+      let n=0;if(typeof units!=='undefined')for(const u of units)if(u&&!u.dead&&u.kind==='moray'&&u.reef===ri)n++;
+      while(n<(r.cap||cap)&&e238Count()<mx){
+        if(typeof ocMoray!=='function')break;
+        const u=ocMoray(r,n);if(!u)break;
+        u.e238=1;u.giant=1;n++;}}
+  }catch(e){e238err(e);}}
+{const _i=ocInit;ocInit=function(){const r=_i.apply(this,arguments);try{e238BoostReefs();}catch(e){e238err(e);}return r;};}
+{const _ng=newGame;newGame=function(){const r=_ng.apply(this,arguments);try{e238BoostReefs();}catch(e){e238err(e);}return r;};}
+try{if(typeof OC!=='undefined'&&OC&&OC.reefs&&OC.reefs.length)e238BoostReefs();}catch(e){}
+// slightly larger "giant" morays
+{const _d=typeof drawOC==='function'?drawOC:null;
+  if(_d)drawOC=function(u){
+    if(u&&u.kind==='moray'&&(u.giant||u.e238)){
+      ctx.save();ctx.translate(u.x,u.y);ctx.scale(1.28,1.28);ctx.translate(-u.x,-u.y);
+      const r=_d.apply(this,arguments);ctx.restore();return r;}
+    return _d.apply(this,arguments);};}
+// E237 fix: spread civilian villagers (and extra livestock/patrols) to every
+// Midgard settlement. The original 234 fill was eating the whole cap at the
+// nearest village (usually Midgardhjem) before the other towns got a share.
+function e237Here(x,y,pred,r){r=r||800;let n=0;if(typeof units!=='undefined')for(const u of units){if(u&&!u.dead&&pred(u)&&Math.hypot(u.x-x,u.y-y)<r)n++;}return n;}
+function e237Redistribute(){
+  try{
+    const gs=e237Settles();if(!gs.length)return;
+    const kinds=[
+      {pred:u=>u.e234&&u.type==='villager',mk:(x,y)=>e234MkVil(x,y),name:'vil'},
+      {pred:u=>u.e234&&u.type==='animal',mk:(x,y,i)=>e234MkLive(x,y,['sheep','cow','pig','chicken','goat'][i%5]),name:'live'},
+      {pred:u=>u.e234&&u.vk,mk:null,name:'vk'}
+    ];
+    for(const k of kinds){
+      const pool=[];if(typeof units==='undefined')continue;
+      for(const u of units)if(u&&!u.dead&&k.pred(u))pool.push(u);
+      if(!pool.length)continue;
+      // richest settlement
+      let rich=gs[0],rn=-1;
+      for(const g of gs){const n=e237Here(g.cx,g.cy,k.pred,800);if(n>rn){rn=n;rich=g;}}
+      for(const g of gs){
+        if(g===rich)continue;
+        let n=e237Here(g.cx,g.cy,k.pred,800);
+        const want=Math.max(3,Math.ceil(pool.length/gs.length));
+        while(n<want){
+          // move one from the richest if it still has more than the want
+          const src=pool.find(u=>u&&!u.dead&&Math.hypot(u.x-rich.cx,u.y-rich.cy)<900);
+          const p=typeof e234Spot==='function'?e234Spot(g.cx,g.cy,40,380,true):null;
+          if(src&&p){src.x=p.x;src.y=p.y;if(src.home){src.home.x=p.x;src.home.y=p.y;}if(src.pen){src.pen.x=p.x-24;src.pen.y=p.y;src.pen.w=48;src.pen.h=36;}
+            if(typeof e237Tag==='function')e237Tag(src,{x:g.cx,y:g.cy});n++;continue;}
+          break;
+        }
+      }
+    }
+  }catch(e){e237err(e);}}
+{const _f=e234FillAround;e234FillAround=function(cx,cy){const r=_f.apply(this,arguments);try{e237Redistribute();}catch(e){e237err(e);}return r;};}
+{const _e=e237Fill;e237Fill=function(){const r=_e.apply(this,arguments);try{e237Redistribute();}catch(e){e237err(e);}return r;};}
+E237.fix1=1;
+
+// E238 fix: when 2P starts the moray cap shrinks — cull down to e238Max().
+function e238CullToCap(){
+  try{
+    if(typeof units==='undefined')return;
+    const mx=e238Max(),list=units.filter(u=>u&&!u.dead&&u.kind==='moray');
+    for(let i=list.length-1;i>=mx;i--){const u=list[i];u.dead=true;u.gone=true;u.e238culled=1;}
+  }catch(e){e238err(e);}}
+{const _b=e238BoostReefs;e238BoostReefs=function(){const r=_b.apply(this,arguments);try{e238CullToCap();}catch(e){e238err(e);}return r;};}
+{const _tp=typeof tpStart==='function'?tpStart:null;
+  if(_tp)tpStart=function(){const r=_tp.apply(this,arguments);try{e238CullToCap();}catch(e){e238err(e);}return r;};}
+E238.fix1=1;
+// E236 fix: the first 236 hurtStruct wrap applied HP damage and called
+// onRuin, but it short-circuited E230's ruin path, so the wooden castle
+// could reach 0 HP and still stay state==='ok'. Finish the ruin like any
+// wooden building (and like the 230 longhouse): state, fire, and kick
+// James out if he was inside. Do not call onRuin again (already ran).
+{const _hs=hurtStruct;hurtStruct=function(s,d){
+  const r=_hs.apply(this,arguments);
+  try{
+    if(s&&s.kind==='jarlhall'&&(s.hp<=0)&&s.state!=='ruin'){
+      s.hp=0;s.state='ruin';s.fire=0;
+      if(typeof E230!=='undefined')E230.ruined=(E230.ruined||0)+1;
+      if(typeof JJ!=='undefined'&&(JJ.phase==='home'||JJ.phase==='shelter'||JJ.phase==='arm')){
+        JJ.phase='fight';JJ.home=0;
+        if(JJ.u){const p=typeof jjDoor==='function'?jjDoor():s;JJ.u.x=p.x;JJ.u.y=p.y+20;}
+      }
+    }
+  }catch(e){e236err(e);}
+  return r;};}
+E236.fix1=1;

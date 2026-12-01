@@ -1847,3 +1847,19 @@ The Eastern Empire's land now runs continuously off the east map edge — in the
 ## Batch 234: more life in the Viking lands
 
 Midgard is busier: more Viking patrols around the settlements, civilian villagers, livestock in the pastures (sheep, cattle, pigs, chickens and goats), wildlife — predators and prey — roaming the island, birds over the fjords and pines, and fish schools in the coastal waters. Entity caps, distance cull and LOD keep it smooth on iPhone and in two-player games. Existing wooden homes and household crews are unchanged.
+
+## Batch 235: Emperor Teddy's castle moves east, three wide districts
+
+Emperor Teddy's castle now stands further east, in the innermost ring, in the same grey-stone style as King William's: a keep with a gabled slate roof, corner towers, battlements, and a west gate with gold doors, plus imperial banners. Fountains no longer sit on the castle bailey itself; the fountains in the city districts stay, and civilians still fight fires from them. The three sideways-U curtain walls have more space between them, so you pass through three distinct packed districts before reaching the castle. Both arms of every wall still run to the east map edge, with scorpion towers, and the districts stay full of buildings, soldiers and people. Teddy's fight, carry, ransom, chase and the level-5 crossing lock are unchanged. Same in one-player and two-player, still smooth on iPhone.
+
+## Batch 236: Jarl James's wooden castle
+
+Jarl James now rules Midgard from a wooden castle in King William's shape — a timber keep, towers, battlements and a south gate — at Midgardhjem. It is weaker than a stone keep and it burns like other wooden buildings. James himself is unchanged: he is never killed or eaten; knock him out, carry him home, and collect the Viking hoard as before. Same in one-player and two-player.
+
+## Batch 237: more life across all of Midgard
+
+The busier Midgard life from batch 234 now fills every settlement and the farms, forests, coasts, fjords and hills between them — not only Midgardhjem. Villagers, livestock, wildlife, birds and fish appear across the island. Entity caps, cull and LOD keep it smooth on iPhone and in two-player games.
+
+## Batch 238: more giant moray eels
+
+More giant moray eels now live across the seas and reefs. Counts stay under the iPhone and two-player caps.
