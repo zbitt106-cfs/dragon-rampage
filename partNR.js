@@ -10360,3 +10360,339 @@ E238.fix1=1;
   }catch(e){e236err(e);}
   return r;};}
 E236.fix1=1;
+// E239 (Zack 10:44 AM EST Dec 1): no on-screen words about districts or
+// wards. The whole area is named just "Eastern Empire". Keep Emperor Teddy
+// and his castle name. Gameplay (walls, harbor, Teddy fight/carry/ransom,
+// L5 lock) is unchanged. Dotted paving is not touched.
+const E239={v:1,err:null,hid:0,toast:0};
+function e239err(e){try{if(!E239.err)E239.err=String((e&&e.message)||e).slice(0,180);}catch(_e){}}
+function e239BadArea(s){
+  if(typeof s!=='string')return false;
+  return /imperial\s+harbor/i.test(s)||/imperial\s+city/i.test(s)||/\bdistricts?\b/i.test(s)||/\bwards?\b/i.test(s);
+}
+function e239Clean(s){
+  if(typeof s!=='string')return s;
+  return s.replace(/from the Imperial Harbor/gi,'from the Eastern Empire')
+          .replace(/the Imperial Harbor/gi,'the Eastern Empire')
+          .replace(/Imperial Harbor/gi,'Eastern Empire')
+          .replace(/Imperial City/gi,'Eastern Empire');
+}
+// hide the "Imperial Harbor" nameplate; the docks themselves stay
+{const _h=typeof e232DrawHarbor==='function'?e232DrawHarbor:null;
+  if(_h)e232DrawHarbor=function(){
+    if(typeof ctx==='undefined')return _h.apply(this,arguments);
+    const _ft=ctx.fillText;
+    ctx.fillText=function(t){
+      try{if(e239BadArea(t)){E239.hid++;return;}}catch(e){e239err(e);}
+      return _ft.apply(this,arguments);
+    };
+    try{return _h.apply(this,arguments);}
+    finally{ctx.fillText=_ft;}
+  };}
+{const _st=typeof showToast==='function'?showToast:null;
+  if(_st)showToast=function(s){try{if(typeof s==='string'){const n=e239Clean(s);if(n!==s)E239.toast++;s=n;}}catch(e){e239err(e);}return _st.call(this,s);};}
+try{if(typeof REGION_NAMES==='object')REGION_NAMES.empire='The Eastern Empire';}catch(e){e239err(e);}
+
+// E240 (Zack 10:44–10:46 AM EST Dec 1), folded into 239:
+// (1) remove dotted paving-stone streets; ground stays paved (solid cobble).
+// (2) innermost curtain wall hugs the castle; middle wall adjusted so the
+//     bands between curtain walls are big and even; arms still to the east edge.
+// (3) in-game wording: these are curtain walls (not "U walls").
+// Gameplay otherwise unchanged (Teddy, harbor, L5 lock, packing, firefight).
+const E240={v:1,err:null,wr:[640,420,200],name:'curtain walls'};
+function e240err(e){try{if(!E240.err)E240.err=String((e&&e.message)||e).slice(0,180);}catch(_e){}}
+function e240Cx(i){return (i===2&&typeof E235!=='undefined'&&E235)?E235.cx:E232.cx;}
+function e240Cy(i){return (i===2&&typeof E235!=='undefined'&&E235)?E235.cy:E232.cy;}
+function e240R(i){return E232.wr[i];}
+
+// even, roomy spacing; inner radius hugs the bailey
+E232.wr=E240.wr.slice();
+if(typeof E235==='object')E235.wr=E240.wr.slice();
+{const _g=typeof e235Gaps==='function'?e235Gaps:null;
+  e235Gaps=function(){try{const w=E232.wr,d01=w[0]-w[1],d12=w[1]-w[2];
+    return {d01,d12,ok:d01>=200&&d12>=200&&Math.abs(d01-d12)<=40,hug:e240Hugs()};}
+    catch(e){e240err(e);return _g?_g.apply(this,arguments):{ok:false};}};}
+
+function e240Hugs(){
+  try{
+    const cx=e240Cx(2),R=e240R(2),west=cx-R,baileyW=E235.cx-E235.bw/2;
+    const gap=baileyW-west;
+    return R>=E235.bh/2+20&&gap>20&&gap<120;
+  }catch(e){return false;}
+}
+
+{const _in=e232InsideU;e232InsideU=function(x,y,i){
+  try{const cx=e240Cx(i),cy=e240Cy(i),R=E232.wr[i],e=e232UArmE(i);
+    if(x<=cx)return Math.hypot(x-cx,y-cy)<R;
+    return x<=e&&Math.abs(y-cy)<R;}
+  catch(e){e240err(e);return _in.apply(this,arguments);}};}
+{const _on=e232OnUWall;e232OnUWall=function(x,y,i,tol){
+  try{tol=tol||16;const cx=e240Cx(i),cy=e240Cy(i),R=E232.wr[i],e=e232UArmE(i);
+    if(x<=cx){const r=Math.hypot(x-cx,y-cy),ang=Math.atan2(y-cy,x-cx);return Math.abs(r-R)<tol&&!e232OnGate(ang,i);}
+    if(x>cx&&x<=e+tol){if(Math.abs(y-(cy-R))<tol||Math.abs(y-(cy+R))<tol)return true;}
+    return false;}
+  catch(e){e240err(e);return _on.apply(this,arguments);}};}
+
+// draw each curtain wall about its own centre (inner hugs the castle)
+{const _dw=e232DrawWalls;e232DrawWalls=function(){
+  try{
+    const wr=E232.wr,cy=E232.cy,z=(typeof cam!=='undefined'&&cam.z)||1,vw=(typeof VW!=='undefined'?VW:1280)/z,vh=(typeof VH!=='undefined'?VH:720)/z;
+    const vx0=cam.x-vw/2-80,vy0=cam.y-vh/2-80,vx1=cam.x+vw/2+80,vy1=cam.y+vh/2+160;
+    function vis(x,y){return x>vx0&&x<vx1&&y>vy0&&y<vy1;}
+    function traceU(i,inset){const cx=e240Cx(i),R=wr[i]+(inset||0),e=e232UArmE(i);
+      ctx.moveTo(e,cy-R);ctx.lineTo(cx,cy-R);ctx.arc(cx,cy,R,-Math.PI/2,Math.PI/2,true);ctx.lineTo(e,cy+R);}
+    for(let i=wr.length-1;i>=0;i--){const cx=e240Cx(i),R=wr[i],th=i===0?34:i===1?28:24,e=e232UArmE(i);
+      ctx.save();ctx.lineCap='butt';ctx.lineJoin='round';
+      ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=th+16;ctx.beginPath();traceU(i,4);ctx.stroke();
+      ctx.strokeStyle=i===0?'#3a322c':'#4a4038';ctx.lineWidth=th+8;ctx.beginPath();traceU(i,0);ctx.stroke();
+      ctx.strokeStyle=i===0?'#8a7a64':'#9a8c74';ctx.lineWidth=th;ctx.beginPath();traceU(i,0);ctx.stroke();
+      ctx.strokeStyle='rgba(255,230,180,.22)';ctx.lineWidth=5;ctx.beginPath();traceU(i,-th*0.28);ctx.stroke();
+      const step=22,arcN=Math.max(16,Math.floor(Math.PI*R/step)),armN=Math.max(6,Math.floor((e-cx)/step));
+      ctx.fillStyle=i===0?'#c8b898':'#b8a888';
+      for(let k=0;k<arcN;k++){const a=-Math.PI/2+(k+0.5)/arcN*Math.PI;if(e232OnGate(a,i))continue;
+        const x=cx+Math.cos(a)*R,y=cy+Math.sin(a)*R;if(!vis(x,y))continue;ctx.fillRect(x-6,y-18,12,16);}
+      for(let k=0;k<armN;k++){const x=cx+(k+0.5)/armN*(e-cx);
+        for(const sy of[-1,1]){const y=cy+sy*R;if(!vis(x,y))continue;ctx.fillRect(x-6,y-18,12,16);}}
+      const ga=E232.gateA,gw=E232.gateW*(i===0?1.2:1)*0.5;
+      ctx.strokeStyle='#8a8490';ctx.lineWidth=th+10;ctx.beginPath();ctx.arc(cx,cy,R,ga-gw,ga+gw);ctx.stroke();
+      ctx.restore();
+      const gx=cx+Math.cos(ga)*R,gy=cy+Math.sin(ga)*R,tx=-Math.sin(ga),ty=Math.cos(ga);
+      const ghw=i===0?36:30,gh=i===0?86:70;
+      for(const s of[-1,1]){const x=gx+tx*s*46,y=gy+ty*s*46;if(!vis(x,y))continue;
+        ell(x+6,y+8,22,10,'rgba(0,0,0,.3)');rect(x-ghw/2,y-gh,ghw,gh+16,'#5a4a3c');rect(x-ghw/2,y-gh,ghw,8,'#c8b898');
+        for(let m=0;m<4;m++)rect(x-ghw/2+2+m*(ghw/4),y-gh-12,ghw/4-3,12,'#8a7a64');
+        poly([x-ghw/2-4,y-gh,x,y-gh-28,x+ghw/2+4,y-gh],'#8a1020');poly([x,y-gh-28,x+ghw/2+4,y-gh,x+ghw/4,y-gh],'#5a0810');
+        rect(x-1,y-gh-4,3,22,'#3a2a20');poly([x+2,y-gh-4,x+22,y-gh+6,x+2,y-gh+14],'#c9a24a');}
+      const bN=i===0?7:5;for(let k=0;k<bN;k++){const a=-Math.PI/2+(k+1)/(bN+1)*Math.PI;if(e232OnGate(a,i))continue;
+        const x=cx+Math.cos(a)*R,y=cy+Math.sin(a)*R-26;if(!vis(x,y))continue;
+        rect(x-1,y-22,3,22,'#3a2a20');poly([x+2,y-22,x+18,y-16,x+2,y-8],k%2?'#8a1020':'#c9a24a');}
+      for(const sy of[-1,1]){const x=e,y=cy+sy*R;if(!vis(x,y))continue;
+        ell(x+4,y+6,18,8,'rgba(0,0,0,.28)');rect(x-16,y-52,32,58,'#5a4a3c');rect(x-16,y-52,32,6,'#c8b898');
+        for(let m=0;m<3;m++)rect(x-16+m*11,y-62,8,10,'#8a7a64');}}
+  }catch(e){e240err(e);return _dw.apply(this,arguments);}};}
+
+function e240Along(i,t){
+  const cx=e240Cx(i),cy=e240Cy(i),R=E232.wr[i],e=e232UArmE(i),arc=Math.PI*R,arm=Math.max(0,e-cx),tot=arc+2*arm,d=t*tot;
+  if(d<=arm)return{x:e-d,y:cy-R,ang:-Math.PI/2,leg:'n'};
+  if(d<=arm+arc){const a=Math.PI/2+(d-arm)/R;return{x:cx+Math.cos(a)*R,y:cy+Math.sin(a)*R,ang:a,leg:'arc'};}
+  return{x:cx+(d-arm-arc),y:cy+R,ang:Math.PI/2,leg:'s'};
+}
+function e240FixPlan(){
+  try{
+    const cx=e240Cx(2),cy=e240Cy(2),R=e240R(2),e=e232UArmE(2);
+    function retag(p){if(p&&p.ring===2&&!e232InsideU(p.x,p.y,2)&&e232InsideU(p.x,p.y,1))p.ring=1;}
+    for(const arr of[E232.planB,E232.planC,E232.planS])if(arr)for(const p of arr)retag(p);
+    const tOn=(E232.planT||[]).filter(p=>p&&p.ring===2&&e232OnUWall(p.x,p.y,2,28));
+    if(tOn.length<4&&E232.planT){
+      E232.planT=E232.planT.filter(p=>!p||p.ring!==2);
+      const n=6;for(let k=0;k<n;k++){const p=e240Along(2,(k+0.5)/n);if(p.leg==='arc'&&e232OnGate(p.ang,2))continue;
+        E232.planT.push({x:p.x,y:p.y,ring:2,ang:p.ang,leg:p.leg});}
+      E232.planT.push({x:e,y:cy-R,ring:2,ang:0,leg:'nEnd'});
+      E232.planT.push({x:e,y:cy+R,ring:2,ang:0,leg:'sEnd'});
+    }
+    const sIn=(E232.planS||[]).filter(p=>p&&e232InsideU(p.x,p.y,2)&&!e235InBailey(p.x,p.y,20)).length;
+    if(sIn<4&&E232.planS){
+      for(let k=0;k<8;k++){const p=e240Along(2,(k+0.2)/8);
+        if(p.leg==='arc'&&e232OnGate(p.ang,2))continue;
+        const inn=0.86,x=cx+(p.x-cx)*inn,y=cy+(p.y-cy)*((p.leg==='arc')?inn:1);
+        if(e235InBailey(x,y,20))continue;
+        E232.planS.push({x,y,kind:k%3===0?'archer':'knight',ring:2});}
+    }
+    const cIn=(E232.planC||[]).filter(p=>p&&e232InsideU(p.x,p.y,2)&&!e235InBailey(p.x,p.y,24)).length;
+    if(cIn<4&&E232.planC){
+      for(let k=0;k<8;k++){const x=cx+40+k*((e-cx-80)/8),y=cy+((k%2)?-1:1)*(R*0.72);
+        if(e232Land(x,y)&&e232InsideU(x,y,2)&&!e235InBailey(x,y,24))E232.planC.push({x,y,ring:2});}
+    }
+    const nIn=(E232.planB||[]).filter(p=>p&&e232InsideU(p.x,p.y,2)&&!e235InBailey(p.x,p.y,28)).length;
+    if(nIn<6&&E232.planB){
+      const styles=[[44,34,'#6a2428','#c9a24a'],[38,30,'#5a3028','#b89040'],[36,28,'#4a3a32','#8a3020']];
+      for(let i=0;i<20;i++){
+        const x=cx+E235.bw/2+36+(i>>1)*42,y=cy+((i%2)?-1:1)*(R*0.68);
+        if(!e232Land(x,y)||e232WallHit(x,y)||!e232InsideU(x,y,2)||e235InBailey(x,y,28))continue;
+        const st=styles[i%styles.length];
+        E232.planB.push({x,y,w:st[0],h:st[1],wall:st[2],roof:st[3],ring:2,e240:1});}
+    }
+    if(E232.tow&&E232.tow.length){
+      const pts=(E232.planT||[]).filter(p=>p.ring===2);
+      const t2=E232.tow.filter(t=>t&&t.ring===2);let k=0;
+      for(const tw of t2){if(e232OnUWall(tw.x,tw.y,2,28))continue;const p=pts[k++%Math.max(1,pts.length)];if(p){tw.x=p.x;tw.y=p.y;tw.ang=p.ang;}}
+    }
+    if(E232B&&E232B.fount)E232B.fount=E232B.fount.filter(f=>f&&!e235InBailey(f.x,f.y,56)&&!e232WallHit(f.x,f.y));
+  }catch(e){e240err(e);}
+}
+{const _pl=e232Plan;e232Plan=function(){const r=_pl.apply(this,arguments);try{e240FixPlan();}catch(e){e240err(e);}return r;};}
+
+// solid paved ground: drop the 16px dotted/checker "streets"; keep cobble tone
+function e240PaintSolid(){
+  if(typeof TERR==='undefined'||!TERR)return;
+  try{const c=TERR.getContext('2d'),ts=TS,WX=(typeof WX1==='number'?WX1:12800);
+    const x0=Math.max(WX0,E232.cx-E232.rx-48),y0=Math.max(WY0,E232.cy-E232.ry-96);
+    const x1=Math.min(WX,WX),y1=Math.min(WY1,E232.cy+E232.ry+96);
+    for(let wy=y0;wy<y1;wy+=ts)for(let wx=x0;wx<x1;wx+=ts){
+      const mx=wx+ts/2,my=wy+ts/2;
+      if(typeof e232Paved!=='function'||!e232Paved(mx,my))continue;
+      const tx=(wx-WX0)/ts,ty=(wy-WY0)/ts;
+      const n=((Math.floor(wx/40)+Math.floor(wy/40))&1);
+      c.fillStyle=n?'#8a8690':'#828088';
+      c.fillRect(tx,ty,1.15,1.15);}
+  }catch(e){e240err(e);}}
+{const _pt=e232PaintTerr;e232PaintTerr=function(){const r=_pt.apply(this,arguments);try{e240PaintSolid();}catch(e){e240err(e);}return r;};}
+{const _p3=typeof e233Paint==='function'?e233Paint:null;
+  if(_p3)e233Paint=function(){const r=_p3.apply(this,arguments);try{e240PaintSolid();}catch(e){e240err(e);}return r;};}
+
+try{E232.planned=0;if(typeof E235==='object')E235.planned=0;E232.ready=0;
+  E232.painted=0;if(typeof E232B==='object')E232B.hqPainted=0;
+  if(typeof E233==='object'){E233.painted=0;E233.extended=0;}}catch(e){}
+
+// keep the region-entry subtitle on "curtain walls" (not "U walls")
+try{if(typeof REGION_SUB==='object'&&REGION_SUB.empire)REGION_SUB.empire=REGION_SUB.empire.replace(/\bU[- ]walls?\b/gi,'curtain walls');
+  if(typeof REGION_SUB==='object'&&REGION_SUB.empire&&!/curtain walls/i.test(REGION_SUB.empire))
+    REGION_SUB.empire='Curtain walls rise around the Eastern Empire';}catch(e){e240err(e);}
+
+// E240 fix: city is "ready" once every plan list is consumed or its cap is hit.
+// Extra inner-ring packing can make planB/planC longer than capB/capC, which
+// used to leave E232.ready stuck at 0 so refill never ran.
+{const _st=e232Stream;e232Stream=function(dt){const r=_st.apply(this,arguments);
+  try{if(!E232.ready){const bDone=E232.bI>=(E232.planT||[]).length;
+    const sDone=E232.sI>=(E232.planB||[]).length||E232.nB>=(E232.capB||150);
+    const cDone=E232.cI>=(E232.planS||[]).length||E232.nS>=(E232.capS||40);
+    const vDone=(E232.civBuilt||0)>=(E232.planC||[]).length||E232.nC>=(E232.capC||48);
+    if(bDone&&sDone&&cDone&&vDone)E232.ready=1;}}catch(e){e240err(e);}
+  return r;};}
+
+// E240 fix2 (Zack: REMOVE dotted streets, not cobble paths; east edge must look
+// like the city continues). Merlons/banners were stamped on the OPEN east arc
+// of each U, which drew half-circle dotted stone paths through the courtyards.
+// Ground stays a plain paved field — no street or cobble-path overlay.
+{const _dw=e232DrawWalls;e232DrawWalls=function(){
+  try{
+    const wr=E232.wr,cy=E232.cy,z=(typeof cam!=='undefined'&&cam.z)||1,vw=(typeof VW!=='undefined'?VW:1280)/z,vh=(typeof VH!=='undefined'?VH:720)/z;
+    const vx0=cam.x-vw/2-80,vy0=cam.y-vh/2-80,vx1=cam.x+vw/2+80,vy1=cam.y+vh/2+160;
+    function vis(x,y){return x>vx0&&x<vx1&&y>vy0&&y<vy1;}
+    function traceU(i,inset){const cx=e240Cx(i),R=wr[i]+(inset||0),e=e232UArmE(i);
+      ctx.moveTo(e,cy-R);ctx.lineTo(cx,cy-R);ctx.arc(cx,cy,R,-Math.PI/2,Math.PI/2,true);ctx.lineTo(e,cy+R);}
+    for(let i=wr.length-1;i>=0;i--){const cx=e240Cx(i),R=wr[i],th=i===0?34:i===1?28:24,e=e232UArmE(i);
+      ctx.save();ctx.lineCap='butt';ctx.lineJoin='round';
+      ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=th+16;ctx.beginPath();traceU(i,4);ctx.stroke();
+      ctx.strokeStyle=i===0?'#3a322c':'#4a4038';ctx.lineWidth=th+8;ctx.beginPath();traceU(i,0);ctx.stroke();
+      ctx.strokeStyle=i===0?'#8a7a64':'#9a8c74';ctx.lineWidth=th;ctx.beginPath();traceU(i,0);ctx.stroke();
+      ctx.strokeStyle='rgba(255,230,180,.22)';ctx.lineWidth=5;ctx.beginPath();traceU(i,-th*0.28);ctx.stroke();
+      const step=22,arcN=Math.max(16,Math.floor(Math.PI*R/step)),armN=Math.max(6,Math.floor((e-cx)/step));
+      ctx.fillStyle=i===0?'#c8b898':'#b8a888';
+      // west arc only (north, through west, to south) — never the open east side
+      for(let k=0;k<arcN;k++){const a=Math.PI/2+(k+0.5)/arcN*Math.PI;if(e232OnGate(a,i))continue;
+        const x=cx+Math.cos(a)*R,y=cy+Math.sin(a)*R;if(!vis(x,y))continue;ctx.fillRect(x-6,y-18,12,16);}
+      for(let k=0;k<armN;k++){const x=cx+(k+0.5)/armN*(e-cx);
+        for(const sy of[-1,1]){const y=cy+sy*R;if(!vis(x,y))continue;ctx.fillRect(x-6,y-18,12,16);}}
+      const ga=E232.gateA,gw=E232.gateW*(i===0?1.2:1)*0.5;
+      ctx.strokeStyle='#8a8490';ctx.lineWidth=th+10;ctx.beginPath();ctx.arc(cx,cy,R,ga-gw,ga+gw);ctx.stroke();
+      ctx.restore();
+      const gx=cx+Math.cos(ga)*R,gy=cy+Math.sin(ga)*R,tx=-Math.sin(ga),ty=Math.cos(ga);
+      const ghw=i===0?36:30,gh=i===0?86:70;
+      for(const s of[-1,1]){const x=gx+tx*s*46,y=gy+ty*s*46;if(!vis(x,y))continue;
+        ell(x+6,y+8,22,10,'rgba(0,0,0,.3)');rect(x-ghw/2,y-gh,ghw,gh+16,'#5a4a3c');rect(x-ghw/2,y-gh,ghw,8,'#c8b898');
+        for(let m=0;m<4;m++)rect(x-ghw/2+2+m*(ghw/4),y-gh-12,ghw/4-3,12,'#8a7a64');
+        poly([x-ghw/2-4,y-gh,x,y-gh-28,x+ghw/2+4,y-gh],'#8a1020');poly([x,y-gh-28,x+ghw/2+4,y-gh,x+ghw/4,y-gh],'#5a0810');
+        rect(x-1,y-gh-4,3,22,'#3a2a20');poly([x+2,y-gh-4,x+22,y-gh+6,x+2,y-gh+14],'#c9a24a');}
+      const bN=i===0?7:5;for(let k=0;k<bN;k++){const a=Math.PI/2+(k+1)/(bN+1)*Math.PI;if(e232OnGate(a,i))continue;
+        const x=cx+Math.cos(a)*R,y=cy+Math.sin(a)*R-26;if(!vis(x,y))continue;
+        rect(x-1,y-22,3,22,'#3a2a20');poly([x+2,y-22,x+18,y-16,x+2,y-8],k%2?'#8a1020':'#c9a24a');}
+      for(const sy of[-1,1]){const x=e,y=cy+sy*R;if(!vis(x,y))continue;
+        ell(x+4,y+6,18,8,'rgba(0,0,0,.28)');rect(x-16,y-52,32,58,'#5a4a3c');rect(x-16,y-52,32,6,'#c8b898');
+        for(let m=0;m<3;m++)rect(x-16+m*11,y-62,8,10,'#8a7a64');}}
+  }catch(e){e240err(e);return _dw.apply(this,arguments);}};}
+
+// plain paved ground: one cobble tone, tiny irregular flecks, no grid / path overlay
+e240PaintSolid=function(){
+  if(typeof TERR==='undefined'||!TERR)return;
+  try{const c=TERR.getContext('2d'),ts=TS,WX=(typeof WX1==='number'?WX1:12800);
+    const x0=Math.max(WX0,E232.cx-E232.rx-48),y0=Math.max(WY0,E232.cy-E232.ry-96);
+    const x1=WX,y1=Math.min(WY1,E232.cy+E232.ry+96);
+    for(let wy=y0;wy<y1;wy+=ts)for(let wx=x0;wx<x1;wx+=ts){
+      const mx=wx+ts/2,my=wy+ts/2;
+      if(typeof e232Paved!=='function'||!e232Paved(mx,my))continue;
+      const tx=(wx-WX0)/ts,ty=(wy-WY0)/ts;
+      // tiny hash fleck, not a repeating street/cobble grid
+      const h=((Math.imul((wx|0)^2654435761,(wy|0)^1597334677)>>>16)&7)-3;
+      const v=134+h;
+      c.fillStyle='rgb('+v+','+(v-3)+','+(v+4)+')';
+      c.fillRect(tx,ty,1.15,1.15);}
+  }catch(e){e240err(e);}};
+
+// off-edge: the city continues — walls, buildings, pavement fading into haze, not a flat slab
+{const _ef=typeof e233DrawEastFill==='function'?e233DrawEastFill:null;
+  e233DrawEastFill=function(){
+    try{
+      if(typeof cam==='undefined'||typeof ctx==='undefined'||typeof E232==='undefined')return;
+      const WX=(typeof e233WX==='function'?e233WX():(typeof WX1==='number'?WX1:12800));
+      const z=cam.z||1,vw=(typeof VW==='number'?VW:1280)/z,vh=(typeof VH==='number'?VH:800)/z;
+      const vx1=cam.x+vw/2+80,vy0=cam.y-vh/2-80,vy1=cam.y+vh/2+80;
+      if(vx1<=WX)return;
+      const Rneck=(typeof e233NeckR==='function'?e233NeckR():(E232.ry||600));
+      const y0=E232.cy-Rneck,y1=E232.cy+Rneck;
+      if(vy1<y0||vy0>y1)return;
+      const x0=WX,w=Math.max(0,Math.min(vx1,WX+((typeof E233==='object'&&E233.pad)||1600))-x0);if(w<=0)return;
+      const cy=E232.cy,wr=E232.wr,span=Math.max(400,w);
+      ctx.save();
+      // paved ground matching the empire cobble, gardens N/S of the outer arms
+      ctx.fillStyle='#86828a';ctx.fillRect(x0,cy-wr[0],w,wr[0]*2);
+      ctx.fillStyle='#4a7a3a';ctx.fillRect(x0,y0,w,Math.max(0,cy-wr[0]-y0));ctx.fillRect(x0,cy+wr[0],w,Math.max(0,y1-(cy+wr[0])));
+      // continuing curtain-wall arms, fading east
+      for(let i=0;i<wr.length;i++){const th=i===0?28:i===1?22:18,Rin=wr[i];
+        const grd=ctx.createLinearGradient(x0,0,x0+Math.min(span,1100),0);
+        grd.addColorStop(0,i===0?'#8a7a64':'#9a8c74');grd.addColorStop(.7,'rgba(180,170,150,.45)');grd.addColorStop(1,'rgba(200,190,170,0)');
+        ctx.strokeStyle=grd;ctx.lineWidth=th;ctx.lineCap='butt';
+        ctx.beginPath();ctx.moveTo(x0-2,cy-Rin);ctx.lineTo(x0+w,cy-Rin);ctx.stroke();
+        ctx.beginPath();ctx.moveTo(x0-2,cy+Rin);ctx.lineTo(x0+w,cy+Rin);ctx.stroke();
+        // merlons fade out along the arms
+        ctx.fillStyle=i===0?'#c8b898':'#b8a888';
+        const nM=Math.floor(Math.min(w,900)/22);
+        for(let k=0;k<nM;k++){const x=x0+8+k*22,fade=1-k/nM;
+          if(fade<0.12)continue;ctx.globalAlpha=fade;
+          for(const sy of[-1,1])ctx.fillRect(x-6,cy+sy*Rin-18,12,16);}
+        ctx.globalAlpha=1;}
+      // dense faded buildings / villas / stalls — city going on forever
+      const styles=[['#6a2428','#c9a24a'],['#5a3028','#b89040'],['#4a3a32','#8a3020'],['#6a5a4c','#d8c090'],['#5a2838','#e0b050'],['#2a3a4a','#c07040']];
+      function hsh(n){n=Math.imul(n^0x9e3779b9,0x85ebca6b);return ((n^(n>>>13))>>>0)/4294967296;}
+      for(let k=0;k<48;k++){
+        const f=k/48,x=x0+16+hsh(k+3)*Math.min(w-40,1000),fade=Math.max(0.1,1-f*1.05);
+        const ring=k%3,Rin=wr[ring]-30,yy=cy-Rin+hsh(k+17)*(Rin*2);
+        const st=styles[k%styles.length],bw=28-f*12,bh=26-f*10;
+        ctx.globalAlpha=fade;
+        rect(x-bw/2,yy-bh,bw,bh,st[0]);rect(x-bw/2,yy-bh-5,bw,6,st[1]);
+        if(k%4===0){rect(x-1,yy-bh-4,3,16,'#3a2a20');poly([x+2,yy-bh-4,x+14,yy-bh+2,x+2,yy-bh+8],k%8?'#8a1020':'#c9a24a');}
+      }
+      ctx.globalAlpha=1;
+      // soft distance veil — recedes, does not bury the first stretch in a flat slab
+      const hz=ctx.createLinearGradient(x0,0,x0+Math.min(w,1400),0);
+      hz.addColorStop(0,'rgba(230,215,180,0)');
+      hz.addColorStop(0.22,'rgba(230,215,180,.06)');
+      hz.addColorStop(0.55,'rgba(230,220,195,.22)');
+      hz.addColorStop(1,'rgba(235,225,205,.5)');
+      ctx.fillStyle=hz;ctx.fillRect(x0,y0-20,w,y1-y0+40);
+      ctx.restore();
+    }catch(e){e240err(e);if(_ef)return _ef.apply(this,arguments);}
+  };}
+
+// helper for tests: count merlon-sized stamps drawn off the curtain walls
+function e240StreetOverlay(){
+  try{
+    if(typeof ctx==='undefined'||typeof e232DrawWalls!=='function')return {n:-1,ok:false};
+    let n=0,pts=[];
+    const _fr=ctx.fillRect.bind(ctx);
+    ctx.fillRect=function(x,y,w,h){
+      try{
+        if(w===12&&h===16){
+          const px=x+6,py=y+8;let on=false;
+          for(let i=0;i<E232.wr.length;i++)if(e232OnUWall(px,py,i,28))on=true;
+          if(!on&&typeof e232InsideU==='function'&&e232InsideU(px,py,0)){n++;if(pts.length<8)pts.push({x:Math.round(px),y:Math.round(py)});}
+        }
+      }catch(e){}
+      return _fr(x,y,w,h);
+    };
+    try{e232DrawWalls();}finally{ctx.fillRect=_fr;}
+    return {n,pts,ok:n===0};
+  }catch(e){e240err(e);return {n:-1,ok:false};}
+}
+
+try{E232.painted=0;if(typeof E232B==='object')E232B.hqPainted=0;if(typeof E233==='object')E233.painted=0;}catch(e){}

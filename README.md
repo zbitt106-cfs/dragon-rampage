@@ -1863,3 +1863,11 @@ The busier Midgard life from batch 234 now fills every settlement and the farms,
 ## Batch 238: more giant moray eels
 
 More giant moray eels now live across the seas and reefs. Counts stay under the iPhone and two-player caps.
+
+## Batch 239: the Eastern Empire — name, curtain walls, and plain paving
+
+The whole eastern peninsula is named the Eastern Empire — on the map, when you arrive, and in toasts. There are no on-screen words about districts or wards, and the harbor no longer carries its own area name (the docks and ship routes are unchanged). Emperor Teddy and "Emperor Teddy's Castle" keep their names. In-game text calls the three U-shaped walls curtain walls.
+
+The innermost curtain wall now sits close around Emperor Teddy's castle. The middle wall is shifted so the grounds between the three rings are large and even, and all three arms still run to the east map edge. Gameplay is otherwise the same — the harbor, the crossing lock until level 5, fountains, firefighting, soldiers and packed city, in one-player and two-player.
+
+The dotted paving-stone streets are gone: no checkered or cobble path overlay, just plain paved ground inside the outer curtain wall. Past the east map edge the city appears to go on forever, with curtain walls, buildings and a light haze, not a flat empty slab.
