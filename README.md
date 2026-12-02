@@ -1888,3 +1888,5 @@ East of the city walls the Eastern Empire is now a big, real landmass, larger th
 The walled city sits on the land's west coast like a peninsula. Each of the three curtain walls now closes in a rounded east end with its own gate and gate towers, and the walls stay evenly spaced. The grey slab and the buildings floating on it are gone.
 
 The world map now shows the whole Empire landmass inside its frame, with open sea past its far coast. The stray rectangle and the grey band at the edge are gone. The vast ocean between Midgard and the Empire is unchanged: the Empire still lies north of Jormungandr and level with the Kingdom. The swim crossing with no tailwind, the ship sea gate, the level-5 lock, two-player games and iPhone performance are also unchanged. The land is painted once, the first time a dragon heads out across the ocean.
+
+Batch 241b2: the city and the Empire shore now share one coastline, so the strip of dark water beside the outer east wall is gone.

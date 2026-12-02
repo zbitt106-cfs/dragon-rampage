@@ -19105,6 +19105,63 @@ function e241bStats(){const SH=E241B.SH;let land=0,N=0;const X0=E243.EX0,X1=E241
     roads:(E241B.roads||[]).length,items:E241B.stats.items,folk:E241B.stats.folk,planMs:E241B.stats.planMs,paintMs:E241B.stats.paintMs,drawn:E241B.stats.drawn,
     drawMs:+(E241B.stats.ms||0).toFixed(2),nBand:E241B.nBand|0,err:E241B.err,
     landY:[Math.round(Math.min(...SH.map(s=>s.y-s.ry))),Math.round(Math.max(...SH.map(s=>s.y+s.ry)))]};}
+
+// ======================= 241b fix1: no seam at the city / countryside boundary =======================
+// The old city painters drew their own beach ring and shallows round the city's ellipse and stopped at the city's centre line, while
+// the countryside painted the coast of the shoulder: a straight vertical seam showed in the shallows south and north of the walls.
+// Now the city's ellipse is one more shape of the landmass, the countryside painter draws the whole coastline (beach, shallows) from
+// the union of the shapes, it clears the old ring first, and the old painters keep only the area inside the walls.
+E241B.SH.push({x:E232.cx,y:E232.cy,rx:E232.rx,ry:E232.ry,wob:0});
+E241B.fix=1;
+e241bPaint=function(c){e241bPlan();const H=e241h,X0=E243.EX0,Y0=E243.EY0,W=E243.NEW-X0,Hh=E243.EY1-Y0;
+  c.save();c.setTransform(1/TS,0,0,1/TS,-X0/TS,-Y0/TS);
+  // keep the city's own ground (walls' ring + its west beach); paint everything else
+  c.beginPath();c.rect(X0,Y0,W,Hh);e241bCityPath(c,24);
+  c.clip('evenodd');
+  c.clearRect(X0,Y0,W,Hh);   // drop the old city painters' beach ring / grass outside the walls: one coastline, no seam
+  const all=(off,fill)=>{c.beginPath();for(const s of E241B.SH)e241bShapePath(c,s,off);c.fillStyle=fill;c.fill('nonzero');};
+  all(260,'rgba(120,180,175,.28)');all(150,'rgba(150,200,185,.34)');all(70,'rgba(175,215,195,.38)');
+  all(0,'#d6c08a');all(-40,'#c9b27c');
+  // grass, clipped to the land inside the beach
+  c.save();c.beginPath();for(const s of E241B.SH)e241bShapePath(c,s,-80);c.clip('nonzero');
+  c.fillStyle='#5f9140';c.fillRect(X0,Y0,W,Hh);
+  const blob=(x,y,r,col,a)=>{const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col.replace('A',a));g.addColorStop(1,col.replace('A',0));c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);};
+  const cols=['rgba(110,160,70,A)','rgba(76,122,52,A)','rgba(150,160,80,A)','rgba(96,150,62,A)','rgba(170,150,90,A)','rgba(60,110,50,A)'];
+  for(let i=0;i<800;i++){const x=X0+H(i*7+1)*W,y=Y0+H(i*11+3)*Hh;blob(x,y,180+H(i*13)*520,cols[i%cols.length],(.22+H(i*17)*.25).toFixed(2));}
+  // hills: lit from the north-west
+  for(const h of E241B.hills){const g=c.createRadialGradient(h.x-h.r*.3,h.y-h.r*.35,h.r*.1,h.x,h.y,h.r);g.addColorStop(0,'rgba(170,190,110,.55)');g.addColorStop(.55,'rgba(110,140,70,.35)');g.addColorStop(1,'rgba(50,80,40,0)');
+    c.fillStyle=g;c.beginPath();c.ellipse(h.x,h.y,h.r,h.r*.8,0,0,Math.PI*2);c.fill();
+    c.strokeStyle='rgba(60,80,40,.18)';c.lineWidth=16;for(let k=1;k<4;k++){c.beginPath();c.ellipse(h.x+k*12,h.y+k*14,h.r*(1-k*.22),h.r*.8*(1-k*.22),0,0,Math.PI*2);c.stroke();}}
+  // forest floor
+  for(const f of E241B.forests){const g=c.createRadialGradient(f.x,f.y,f.r*.2,f.x,f.y,f.r*1.1);g.addColorStop(0,'rgba(40,78,34,.8)');g.addColorStop(.8,'rgba(48,90,38,.55)');g.addColorStop(1,'rgba(48,90,38,0)');
+    c.fillStyle=g;c.beginPath();c.ellipse(f.x,f.y,f.r*1.1,f.r,0,0,Math.PI*2);c.fill();}
+  // fields
+  const FC={wheat:['#d8b85a','#c9a446'],veg:['#6a8a3a','#7a5a36'],vine:['#8a7a50','#3e6a2e'],pasture:['#86b85a','#7aac50'],lav:['#8a78b8','#6a8a4a'],olive:['#a89a66','#94875a']};
+  for(const f of E241B.fields){c.save();c.translate(f.x,f.y);c.rotate(f.ang);const C=FC[f.t];
+    c.fillStyle='rgba(40,60,30,.35)';c.fillRect(-f.w/2-14,-f.h/2-14,f.w+28,f.h+28);
+    c.fillStyle=C[0];c.fillRect(-f.w/2,-f.h/2,f.w,f.h);
+    if(f.t!=='pasture'&&f.t!=='olive'){c.fillStyle=C[1];const st=f.t==='wheat'?28:22;for(let u=-f.w/2+st/2;u<f.w/2;u+=st)c.fillRect(u,-f.h/2+6,st*.38,f.h-12);}
+    else if(f.t==='pasture'){for(let k=0;k<6;k++){c.fillStyle='rgba(150,200,100,.35)';c.beginPath();c.ellipse((H(f.s+k)-.5)*f.w*.7,(H(f.s*3+k)-.5)*f.h*.7,40,26,0,0,Math.PI*2);c.fill();}}
+    c.restore();}
+  // Roman roads: stone paving with kerbs
+  const road=(r,w,col)=>{c.strokeStyle=col;c.lineWidth=w;c.lineCap='round';c.beginPath();c.moveTo(r.ax,r.ay);c.quadraticCurveTo(r.qx,r.qy,r.bx,r.by);c.stroke();};
+  for(const r of E241B.roads)road(r,r.main?70:56,'rgba(70,60,40,.45)');
+  for(const r of E241B.roads)road(r,r.main?56:44,r.main?'#a49a88':'#b49a6a');
+  for(const r of E241B.roads){c.setLineDash([18,14]);road(r,r.main?36:24,r.main?'#b8ae9a':'#c4aa78');c.setLineDash([]);}
+  // village plazas
+  for(const v of E241B.vil){c.fillStyle='rgba(70,60,40,.35)';c.beginPath();c.ellipse(v.x,v.y,108,80,0,0,Math.PI*2);c.fill();
+    c.fillStyle='#bcb2a0';c.beginPath();c.ellipse(v.x,v.y,100,72,0,0,Math.PI*2);c.fill();
+    c.fillStyle='rgba(120,160,70,.45)';c.beginPath();c.ellipse(v.x,v.y,v.r+80,v.r*.8+60,0,0,Math.PI*2);c.fill();
+    c.fillStyle='#bcb2a0';c.beginPath();c.ellipse(v.x,v.y,100,72,0,0,Math.PI*2);c.fill();}
+  c.restore();
+  c.restore();
+  // fine grain: one pass of hashed per-pixel noise over the land pixels (like the Kingdom's grass)
+  try{const w=c.canvas.width,h=c.canvas.height,im=c.getImageData(0,0,w,h),d=im.data;
+    for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=(j*w+i)*4;if(d[k+3]<200)continue;const n=((e241h(i*7919+j*104729)*24)|0)-12;d[k]=Math.max(0,Math.min(255,d[k]+n));d[k+1]=Math.max(0,Math.min(255,d[k+1]+n));d[k+2]=Math.max(0,Math.min(255,d[k+2]+n*.6));}
+    c.putImageData(im,0,0);}catch(e){e241berr(e);}}
+
+{const _cs=e232CoastShallow;e232CoastShallow=function(x,y){if(E241B.painting)return false;return _cs(x,y);};}
+{const _p=e243Paint;e243Paint=function(){E241B.painting=1;try{return _p.apply(this,arguments);}finally{E241B.painting=0;}};}
 function drawWorld(){
   const z=cam.z;ctx.setTransform(DPR*z,0,0,DPR*z,DPR*(VW/2-cam.x*z),DPR*(VH/2-cam.y*z));
   if(G.shake>0){ctx.translate(R(-G.shake,G.shake),R(-G.shake,G.shake));}
