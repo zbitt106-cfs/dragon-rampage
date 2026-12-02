@@ -12107,3 +12107,43 @@ e232CrossingNow=function(){try{const ds=e232Ds();for(const d of ds){if(!d||d.dea
 {const _lf=launchFleet;launchFleet=function(){const r=_lf.apply(this,arguments);
   try{const c=typeof PRN!=='undefined'?PRN.cur:null,dy=E243.gate.y-E232.cy;
     if(c&&c.fleet&&dy)for(const s of c.fleet)if(s&&s.fromEmpire&&Math.abs(s.x-E243.gate.x)<600&&Math.abs(s.y-E232.cy)<300){s.y+=dy;E256.fleetY=(E256.fleetY|0)+1;}}catch(e){e256err(e);}return r;};}
+// ======================= QUEUE 249 + 250: no-combat CRUISE for running on the ground and for swimming, marker E249 =======================
+// 249: after the 185 sprint / fast swim is fully up (steady, out of combat, no hard turn), a cruise stage keeps ramping like the flight
+//   cruise (partCR): .6 s delay, then up over 5 s (ground) to 1.8x the sprint speed. Anything that drops the 185 sprint (fire, bite, stomp,
+//   scratch, being hit, a hard turn, stopping, foes close by) drops the cruise at once. Low stamina (<15%) stops it building and it fades.
+// 250: the swim cruise keeps ramping (over 9 s) all the way to the flight-cruise top speed (CR.max x base flying = 459 px/s).
+//   Ground cruise top is 1.8x the sprint (436 px/s), never above the flight-cruise top. Same in 2P: state lives on each dragon.
+const E249={delay:CR.delay,rampG:5,rampS:9,err:0};
+function e249err(e){try{E249.err++;E249.last=String((e&&e.message)||e);}catch(x){}}
+function e249Top(swim){const fly=MV185.FLY0*CR.max;return swim?fly:Math.min(fly,MV185.FLY0*MV185.sprintFly*CR.max);}
+{const _uc=updCruise;updCruise=function(dt,ix,iy){const r=_uc.apply(this,arguments);try{
+  const S=D.mv185,C=D.e249||(D.e249={t:0,c:0});
+  const gw=D.mode!=='air'&&D.alt<.3;
+  if(!gw||!S||S.k<1||(!D.swim&&D.alt>.02)){C.t=0;C.c=0;return r;}
+  const stF=D.st/(D.maxSt||DR.maxSt||100);
+  if(stF<CR.minSt)C.c=Math.max(0,C.c-.4*dt);
+  else{C.t+=dt;if(C.t>E249.delay)C.c=Math.min(1,C.c+dt/(D.swim?E249.rampS:E249.rampG));}
+  if(C.c<=0)return r;
+  const base=lerp(DR.groundSpeed,DR.airSpeed,D.alt)*(D.swim?.55:1),top=e249Top(!!D.swim)/base;
+  const f=Math.min(top,r+(top-r)*C.c);
+  G.e249Peak=Math.max(G.e249Peak||0,base*f);if(D.swim)G.e249SwimPeak=Math.max(G.e249SwimPeak||0,base*f);else G.e249RunPeak=Math.max(G.e249RunPeak||0,base*f);
+  if(!D.swim&&Math.hypot(ix,iy)>0)D.walkT+=dt*7*(f-r)/Math.max(r,1);
+  if(D.swim&&S)S.ph+=dt*6*C.c;
+  return f;}catch(e){e249err(e);return r;}};}
+// combat entry points drop it at once (the 185 rule catches these a frame later; this makes it immediate)
+function e249Drop(){try{if(D&&D.e249){D.e249.c=0;D.e249.t=0;}if(D&&D.mv185){D.mv185.k=0;D.mv185.t=0;}}catch(e){}}
+{const _a=tryEat;tryEat=function(){e249Drop();return _a.apply(this,arguments);};}
+{const _a=doStomp;doStomp=function(){e249Drop();return _a.apply(this,arguments);};}
+{const _a=clawScratch;clawScratch=function(){e249Drop();return _a.apply(this,arguments);};}
+{const _a=tryEatBird;tryEatBird=function(){e249Drop();return _a.apply(this,arguments);};}
+// dust (ground) or a white wake (swim) behind a cruising dragon
+{const _dd=drawDragon;drawDragon=function(){try{const C=D&&D.e249;
+  if(C&&C.c>.05&&D.alt<.3){const k=C.c,sp=Math.hypot(D.vx,D.vy)||1,ux=D.vx/sp,uy=D.vy/sp,nx=-uy,ny=ux;
+    ctx.save();ctx.lineCap='round';
+    for(let i=0;i<6;i++){const s=((G.t*2.1+i*.41)%1),off=(i-2.5)*14+Math.sin(i*5.3)*5,len=30+50*k;
+      const bx=D.x-ux*(40+s*120)+nx*off,by=D.y-uy*(40+s*120)+ny*off;
+      ctx.globalAlpha=(.10+.30*k)*(1-s);ctx.strokeStyle=D.swim?'#f4fbff':'#c8b48a';ctx.lineWidth=2+2*k;
+      ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx-ux*len,by-uy*len);ctx.stroke();}
+    ctx.restore();G.e249Drawn=(G.e249Drawn||0)+1;}}catch(e){e249err(e);}
+  return _dd.apply(this,arguments);};}
+{const _ng=newGame;newGame=function(){const r=_ng.apply(this,arguments);try{if(D)D.e249={t:0,c:0};}catch(e){}return r;};}
