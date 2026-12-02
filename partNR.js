@@ -11697,3 +11697,172 @@ e241bPaint=function(c){e241bPlan();const H=e241h,X0=E243.EX0,Y0=E243.EY0,W=E243.
 
 {const _cs=e232CoastShallow;e232CoastShallow=function(x,y){if(E241B.painting)return false;return _cs(x,y);};}
 {const _p=e243Paint;e243Paint=function(){E241B.painting=1;try{return _p.apply(this,arguments);}finally{E241B.painting=0;}};}
+// ======================= 251-255 (DH-39, Zack 8:09-8:11 PM EST Dec 1) =======================
+// 251: named regions inside the Eastern Empire countryside (map labels + region-found banners); the walled city stays "The Eastern Empire".
+// 252: Emperor Teddy's intro banner: knock him out and carry him to your lair (he is still never killed or eaten; same KO/grab/carry as Jarl James).
+// 253: his ransom is 1,000,000 gold (E232B.ransom), named in the intro banner and paid on delivery.
+// 254: the Empire has unlimited resources: burned houses, farms and scorpion towers are rebuilt by Empire workers who walk out to the site, free.
+// 255: the Empire->Kingdom trade is unchanged; the Empire's stock is unlimited, so only the Kingdom's gold limits a sale.
+const E251={v:1,err:null,cityPad:150,
+  R:[
+    {k:'emp_march',n:'The Imperial March',x:27700,y:2500,s:'Roman roads, farms and the first villages beyond the city walls'},
+    {k:'emp_hills',n:'The Aurelian Hills',x:30900,y:-300,s:'Rolling hills, shepherds and hilltop villages'},
+    {k:'emp_vale',n:'The Golden Vale',x:32500,y:2300,s:'Wheat fields, orchards and busy farm villages'},
+    {k:'emp_vines',n:'The Vineyard Coast',x:30600,y:4800,s:'Vineyards and quiet villages along the southern shore'},
+    {k:'emp_strand',n:'The Northern Strand',x:35300,y:-900,s:'Sandy northern beaches and lonely farmsteads'},
+    {k:'emp_downs',n:'The Lavender Downs',x:35700,y:1600,s:'Purple lavender fields and sleepy hamlets'},
+    {k:'emp_wood',n:'The Silvan Wood',x:35800,y:4500,s:'A deep imperial forest of oak, pine and cypress'},
+    {k:'emp_heights',n:'The Marble Heights',x:38700,y:600,s:'Marble quarries, a hilltop temple and wide views'},
+    {k:'emp_groves',n:'The Olive Groves',x:38900,y:3600,s:'Olive groves, pastures and grazing sheep'},
+    {k:'emp_cape',n:'Cape Imperium',x:41500,y:2100,s:'The far eastern cape, its lighthouse and the open sea beyond'}]};
+function e251err(e){try{if(!E251.err)E251.err=String((e&&e.message)||e).slice(0,180);}catch(_e){}}
+function e251City(x,y){return x<E243.CITYX+E251.cityPad&&Math.abs(y-E232.cy)<1800;}
+function e251Sub(x,y){if(e251City(x,y))return null;let best=null,bd=1e18;for(const r of E251.R){const d=(x-r.x)*(x-r.x)+(y-r.y)*(y-r.y);if(d<bd){bd=d;best=r;}}return best?best.k:null;}
+try{for(const r of E251.R){REGION_NAMES[r.k]=r.n;REGION_SUB[r.k]='Eastern Empire: '+r.s;REGION_LABEL[r.k]=[r.x,r.y];}}catch(e){e251err(e);}
+{const _rk=regionKey;regionKey=function(x,y){const k=_rk.apply(this,arguments);try{if(k==='empire'){const s=e251Sub(x,y);if(s)return s;}}catch(e){e251err(e);}return k;};}
+function e251IsEmp(k){return k==='empire'||(typeof k==='string'&&k.slice(0,4)==='emp_');}
+
+// ---------- 252/253: Teddy's banners ----------
+E232B.ransom=1000000;
+const E252={v:1,intro:'The toughest boss in the land. Knock him out and carry him to your lair for a 1,000,000 gold ransom!',fixed:0};
+function e252Fix(b){if(b&&typeof b.sub==='string'&&/cannot be harmed/i.test(b.sub)&&/Emperor Teddy/i.test(b.text||'')){b.sub=E252.intro;E252.fixed++;}return b;}
+{const _t=e232TeddyTick;e232TeddyTick=function(dt){const r=_t.apply(this,arguments);try{if(G&&G.banner)e252Fix(G.banner);}catch(e){e251err(e);}return r;};}
+{const _u=update;update=function(dt){const r=_u.apply(this,arguments);try{if(G&&G.banner)e252Fix(G.banner);}catch(e){e251err(e);}return r;};}
+
+// ---------- 254: the Empire rebuilds everything, free ----------
+const E254={v:1,err:null,jobs:[],ws:[],cap:24,wait:3,work:7,sp:85,rebuilt:0,ruined:0,cost:0,stock:Infinity,
+  decHp:40,towDps:.3,bldBurn:5,fast:4,near:2600,burnD:new Set(),burnF:new Set()};
+function e254err(e){try{if(!E254.err)E254.err=String((e&&e.message)||e).slice(0,180);}catch(_e){}}
+function e254InEmp(x){return typeof E243!=='undefined'&&x>E243.EX0-300;}
+function e254Home(j){
+  if(j.kind==='bld'||j.kind==='tow'){const p=typeof e235Door==='function'?e235Door():e232FortDoor();return {x:p.x-30,y:p.y+40};}
+  let best=null,bd=1e18;for(const v of (E241B.vil||[])){const d=(v.x-j.x)**2+(v.y-j.y)**2;if(d<bd){bd=d;best=v;}}
+  return best?{x:best.x,y:best.y+20}:{x:j.x-600,y:j.y};}
+function e254Job(kind,o,x,y){if(!o||o.e254j)return null;const j={kind,o,x,y,st:'wait',t:E254.wait,w:[],p:0};o.e254j=j;E254.jobs.push(j);E254.ruined++;return j;}
+function e254Restore(j){const o=j.o;
+  if(j.kind==='bld'){o.ruin=0;o.fire=0;o.hp=o.maxHp||50;o.burnT=0;}
+  else if(j.kind==='tow'){o.ruin=0;o.dead=false;o.hp=o.maxHp||160;o.burn=0;o.cd=1.5;}
+  else if(j.kind==='dec'){o.ruin=0;o.fire=0;o.hp=E254.decHp;}
+  else if(j.kind==='field'){o.burnt=0;o.fire=0;}
+  o.e254j=null;E254.rebuilt++;
+  try{const ds=typeof e232Ds==='function'?e232Ds():[D];if(ds.some(d=>d&&Math.hypot(d.x-j.x,d.y-j.y)<1400)&&typeof float==='function')
+    float(j.x,j.y-70,j.kind==='field'?'Replanted by Empire farmers: free!':'Rebuilt by Empire workers: free!','#ffe6a0');}catch(e){}}
+function e254Busy(){let n=0;for(const w of E254.ws)if(!w.done)n++;return n;}
+function e254NearDragon(x,y){try{const ds=typeof e232Ds==='function'?e232Ds():[D];for(const d of ds)if(d&&Math.abs(d.x-x)<E254.near&&Math.abs(d.y-y)<E254.near)return true;}catch(e){}return false;}
+function e254Tick(dt){
+  // city buildings that burn down to embers collapse after a few seconds (if the bucket crews can't save them)
+  E254.bT=(E254.bT||0)-dt;if(E254.bT<=0){E254.bT=.25;
+    for(const b of (E232.bld||[])){if(!b||b.dead||b.ruin)continue;if(b.fire&&b.hp<=1.01){b.burnT=(b.burnT||0)+.25;if(b.burnT>=E254.bldBurn){b.ruin=1;b.fire=0;b.burnT=0;e254Job('bld',b,b.x,b.y);}}else b.burnT=0;}}
+  // burning countryside houses
+  for(const o of E254.burnD){o.hp-=6*dt;if(Math.random()<dt*6&&typeof flame==='function')flame(o.x+(Math.random()-.5)*(o.fw||40),o.y-10,14);
+    if(o.hp<=0){o.hp=0;o.fire=0;o.ruin=1;E254.burnD.delete(o);e254Job('dec',o,o.x,o.y);}}
+  for(const f of E254.burnF){f.fireT-=dt;if(Math.random()<dt*10&&typeof flame==='function'){const c=Math.cos(f.ang),s=Math.sin(f.ang),u=(Math.random()-.5)*f.w,w=(Math.random()-.5)*f.h;flame(f.x+u*c-w*s,f.y+u*s+w*c,10);}
+    if(f.fireT<=0){f.fire=0;E254.burnF.delete(f);}}
+  // jobs
+  for(const j of E254.jobs){const ff=e254NearDragon(j.x,j.y)?1:E254.fast,d=dt*ff;
+    if(j.st==='wait'){if(j.kind==='dec'&&j.o.fire)continue;j.t-=d;if(j.t<=0&&e254Busy()<E254.cap){const h=e254Home(j);
+        for(let i=0;i<2;i++)E254.ws.push({x:h.x+i*16,y:h.y+i*8,hx:h.x+i*16,hy:h.y+i*8,tx:j.x+(i?22:-22),ty:j.y+14,j,ph:Math.random()*6,st:'go',city:j.kind==='bld'||j.kind==='tow'});
+        j.st='walk';}}
+    else if(j.st==='walk'){if(E254.ws.every(w=>w.j!==j||w.st==='work')){j.st='work';j.t=E254.work;}}
+    else if(j.st==='work'){j.t-=d;j.p=1-Math.max(0,j.t)/E254.work;if(j.t<=0){e254Restore(j);j.st='done';for(const w of E254.ws)if(w.j===j)w.st='back';}}}
+  E254.jobs=E254.jobs.filter(j=>j.st!=='done');
+  for(const w of E254.ws){const ff=e254NearDragon(w.x,w.y)?1:E254.fast,sp=E254.sp*dt*ff;w.ph+=dt*8;
+    const tx=w.st==='back'?w.hx:w.tx,ty=w.st==='back'?w.hy:w.ty;
+    if(w.st==='go'||w.st==='back'){const dx=tx-w.x,dy=ty-w.y,L=Math.hypot(dx,dy);w.dir=dx>=0?1:-1;
+      if(L<=sp){w.x=tx;w.y=ty;if(w.st==='go')w.st='work';else w.done=1;}else{w.x+=dx/L*sp;w.y+=dy/L*sp;}}}
+  E254.ws=E254.ws.filter(w=>!w.done);}
+{const _u=update;update=function(dt){const r=_u.apply(this,arguments);
+  try{if(typeof scene!=='undefined'&&scene==='play'&&G&&!paused&&!G.over&&(E254.jobs.length||E254.ws.length||E254.burnD.size||E254.burnF.size||(E232&&E232.ready)))e254Tick(dt);}catch(e){e254err(e);}return r;};}
+// fire: countryside houses, farm fields and scorpion towers
+function e254FieldHit(f,x,y,pad){const dx=x-f.x,dy=y-f.y,c=Math.cos(-f.ang),s=Math.sin(-f.ang),u=dx*c-dy*s,w=dx*s+dy*c;return Math.abs(u)<f.w/2+(pad||0)&&Math.abs(w)<f.h/2+(pad||0);}
+{const _af=applyFire;applyFire=function(ox,oy,dt){const r=_af.apply(this,arguments);
+  try{if(!e254InEmp(ox))return r;dt=dt||.016;
+    if(E241B.bins){const b0=Math.floor((ox-260)/800),b1=Math.floor((ox+260)/800),c0=Math.floor((oy-260)/800),c1=Math.floor((oy+260)/800);
+      for(let by=c0;by<=c1;by++)for(let bx=b0;bx<=b1;bx++){const a=E241B.bins.get(bx+','+by);if(!a)continue;
+        for(const o of a){if(o.k!=='b'||o.ruin)continue;if(Math.abs(o.x-ox)>260||Math.abs(o.y-oy)>260)continue;if(!inFire(o.x,o.y-10,ox,oy))continue;
+          if(o.hp==null)o.hp=E254.decHp;o.hp-=DR.fireDps*.6*dt;if(!o.fire){o.fire=1;E254.burnD.add(o);}}}}
+    for(const f of (E241B.fields||[])){if(f.burnt||Math.abs(f.x-ox)>f.w+260||Math.abs(f.y-oy)>f.h+260)continue;
+      const cx=ox+Math.cos(D.ang||0)*90,cy=oy+Math.sin(D.ang||0)*90;
+      if(e254FieldHit(f,ox,oy,10)||e254FieldHit(f,cx,cy,0)){f.burnt=1;f.fire=1;f.fireT=4;E254.burnF.add(f);e254Job('field',f,f.x,f.y);}}
+    for(const t of (E232.tow||[])){if(!t||t.dead||t.ruin)continue;if(Math.abs(t.x-ox)>300||Math.abs(t.y-oy)>300)continue;if(!inFire(t.x,t.y-20,ox,oy))continue;
+      t.hp-=DR.fireDps*E254.towDps*dt;t.burn=1;if(t.hp<=0){t.hp=0;t.dead=true;t.ruin=1;t.burn=0;e254Job('tow',t,t.x,t.y);
+        if(typeof float==='function')float(t.x,t.y-130,'Scorpion tower toppled! The Empire will rebuild it','#ffd27a');if(typeof puff==='function')puff(t.x,t.y-40,14,'rgba(120,110,100,',90,8);}}
+  }catch(e){e254err(e);}return r;};}
+// ---- drawing ----
+function e254Rubble(x,y,w,ch){w=Math.max(26,w||40);ell(x,y+2,w*.62,w*.22,'rgba(0,0,0,.25)');
+  for(let i=0;i<9;i++){const u=((i*37)%17)/17-.5,v=((i*53)%11)/11-.5;ell(x+u*w*.9,y+v*w*.3-3,5+(i%3)*2,4+(i%2)*2,i%3?'#8a7a68':'#6a5a4a');}
+  if(ch){line(x-w*.3,y-4,x+w*.1,y-14,'#2a2018',4);line(x+w*.25,y-2,x-w*.05,y-12,'#3a2a1a',3);}}
+function e254Scaffold(x,y,w,p){if(!(p>0))return;w=Math.max(30,w||40);const h=46*p;
+  line(x-w/2,y,x-w/2,y-h,'#8a6a3a',3);line(x+w/2,y,x+w/2,y-h,'#8a6a3a',3);
+  for(let k=10;k<h;k+=14)line(x-w/2,y-k,x+w/2,y-k,'#a07a44',2);
+  ell(x,y-h*.4,w*.42,h*.36,'rgba(200,170,120,.55)');}
+function e254DrawWorker(w){const x=w.x,y=w.y,g=Math.sin(w.ph),wk=w.st==='work',f=w.dir||1;
+  ell(x,y+1,7,2.6,'rgba(0,0,0,.25)');line(x-2,y-8,x-2+(wk?0:g*2),y,'#3a2a22',2);line(x+2,y-8,x+2-(wk?0:g*2),y,'#3a2a22',2);
+  rect(x-4,y-17,8,10,'#b04a2a');ell(x,y-20,3.2,3.2,'#f0c8a0');ell(x,y-22,4.4,1.6,'#d8b860');
+  if(wk){const a=-.6+Math.max(0,Math.sin(w.ph*1.4))*1.3;line(x+3*f,y-14,x+3*f+Math.cos(a)*9*f,y-14-Math.sin(a)*9,'#5a3d22',2);rect(x+3*f+Math.cos(a)*9*f-2,y-14-Math.sin(a)*9-2,4,4,'#888');}
+  else{rect(x-6*f-2,y-17,3,7,'#8a6a3a');}}
+function e254DrawWorkers(city,x0,y0,x1,y1){for(const w of E254.ws){if(!!w.city!==city)continue;if(w.x<x0||w.x>x1||w.y<y0||w.y>y1)continue;e254DrawWorker(w);}}
+function e254DrawFieldScorch(x0,y0,x1,y1){for(const f of (E241B.fields||[])){if(!f.burnt)continue;if(f.x<x0-f.w||f.x>x1+f.w||f.y<y0-f.h||f.y>y1+f.h)continue;
+  ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.ang);const p=f.e254j?f.e254j.p:0;
+  ctx.fillStyle='rgba(46,34,24,.88)';ctx.fillRect(-f.w/2,-f.h/2,f.w,f.h);
+  ctx.fillStyle='rgba(120,110,100,.5)';for(let i=0;i<14;i++){ctx.fillRect(((i*37)%23)/23*f.w-f.w/2,((i*53)%19)/19*f.h-f.h/2,8,4);}
+  if(p>0){ctx.fillStyle='rgba(110,170,70,.85)';for(let u=-f.w/2+10;u<-f.w/2+10+(f.w-20)*p;u+=18)ctx.fillRect(u,-f.h/2+8,6,f.h-16);}
+  ctx.restore();}}
+// countryside: same as 241b's e241bDraw, plus ruins, fires, scorched fields, scaffolding and workers
+e241bDraw=function(x0,y0,x1,y1){if(!E243.painted)return;e241bPlan();const t0=performance.now();
+  const z=(typeof cam!=='undefined'&&cam.z)||1,lo=z<0.5,ip=(typeof IS_TOUCH!=='undefined'&&IS_TOUCH)||(typeof VW==='number'&&VW<700);
+  x0-=60;x1+=60;y0-=40;y1+=120;
+  try{e254DrawFieldScorch(x0,y0,x1,y1);}catch(e){e254err(e);}
+  const bx0=Math.floor(x0/800),bx1=Math.floor(x1/800),by0=Math.floor(y0/800),by1=Math.floor(y1/800);
+  const key=bx0+','+bx1+','+by0+','+by1;
+  if(E241B.visKey!==key){const L=[];for(let by=by0;by<=by1;by++)for(let bx=bx0;bx<=bx1;bx++){const a=E241B.bins.get(bx+','+by);if(a)for(const o of a)L.push(o);}
+    L.sort((p,q)=>p.y-q.y);E241B.vis=L;E241B.visKey=key;}
+  const cap=lo?(ip?260:420):(ip?520:900),t=(typeof G!=='undefined'&&G&&G.t)||0;let n=0,skip=0;
+  for(const o of E241B.vis){if(o.x<x0||o.x>x1||o.y<y0||o.y>y1)continue;
+    if(lo&&(o.f||(o.tr&&(++skip)%2)))continue;if(n>=cap)break;n++;
+    if(o.k==='b'){if(o.ruin){e254Rubble(o.x,o.y,o.fw,1);if(o.e254j)e254Scaffold(o.x,o.y,o.fw,o.e254j.p);continue;}
+      e241Blit(e241BldSpr(o.b,o.v),o.x,o.y,(o.sc||.82));
+      if(o.fire){for(let i=0;i<4;i++){const w=o.fw||40,ox=((i*17+t*40)%w)-w/2,h=12+Math.sin(t*8+i)*6;ell(o.x+ox,o.y-h-14,3.5+i%2,7+h*.3,i%2?'rgba(255,180,40,.85)':'rgba(255,80,20,.8)');}}}
+    else if(o.k==='p')e241Blit(e241PropSpr(o.p,o.v),o.x,o.y,1);
+    else{let x=o.x;if(o.a==='sheep'||o.a==='cow')x+=Math.sin(t*.25+o.ph)*6;const s=e241bASpr(o.a,o.v);
+      if(o.dir<0){ctx.save();ctx.translate(x,o.y);ctx.scale(-1,1);e241Blit(s,0,0,1);ctx.restore();}else e241Blit(s,x,o.y,1);}}
+  let nf=0;if(!lo)for(const u of E241B.folk){if(nf>=(ip?50:90))break;if(u.x<x0-80||u.x>x1+80||u.y<y0-80||u.y>y1+80)continue;nf++;
+    const ph=(Math.sin(t*u.sp+u.ph)+1)/2,x=u.x+(u.x2-u.x)*ph,y=u.y+(u.y2-u.y)*ph,dir=Math.cos(t*u.sp+u.ph)*(u.x2-u.x)>=0?1:-1,fr=((t*4+u.ph)|0)%2;
+    e241Blit(e241FolkSpr(u.ty,fr,dir),x,y,1);}
+  try{e254DrawWorkers(false,x0,y0,x1,y1);}catch(e){e254err(e);}
+  E241B.stats.drawn=n;E241B.stats.folkDrawn=nf;E241B.stats.ms=performance.now()-t0;};
+// city: ruined buildings are drawn as rubble (under everything), then the city sprites, then the workers
+{const _f=e241Flush;e241Flush=function(){
+  try{const q=E241.q;if(q&&q.length){const keep=[];for(const b of q){if(b&&b.ruin){e254Rubble(b.x,b.y,b.w||40,1);if(b.e254j)e254Scaffold(b.x,b.y,b.w||40,b.e254j.p);}else keep.push(b);}E241.q=keep;}}catch(e){e254err(e);}
+  const r=_f.apply(this,arguments);
+  try{const V=e241View(80);e254DrawWorkers(true,V.x0,V.y0,V.x1,V.y1);}catch(e){e254err(e);}return r;};}
+{const _dt=e232DrawTow;e232DrawTow=function(t){
+  if(t&&t.dead&&t.ruin){try{e254Rubble(t.x,t.y,44,0);rect(t.x-18,t.y-30,36,24,'#6a3e30');if(t.e254j)e254Scaffold(t.x,t.y,44,t.e254j.p);}catch(e){e254err(e);}return;}
+  const r=_dt.apply(this,arguments);
+  try{if(t&&t.burn&&!t.dead){const g=(G&&G.t)||0;for(let i=0;i<3;i++)ell(t.x-12+i*12,t.y-112-Math.abs(Math.sin(g*7+i))*10,4,9,i%2?'rgba(255,180,40,.85)':'rgba(255,80,20,.8)');}}catch(e){}
+  return r;};}
+function e254Reset(){try{for(const j of E254.jobs){if(j.o)e254Restore(j);}for(const b of (E232.bld||[]))if(b&&b.ruin){b.ruin=0;b.hp=b.maxHp||50;b.fire=0;}
+  for(const t of (E232.tow||[]))if(t&&t.ruin){t.ruin=0;t.dead=false;t.hp=t.maxHp||160;}
+  for(const o of (E241B.decor||[]))if(o&&(o.ruin||o.fire||o.e254j)){o.ruin=0;o.fire=0;o.hp=E254.decHp;o.e254j=null;}
+  for(const f of (E241B.fields||[]))if(f&&(f.burnt||f.e254j)){f.burnt=0;f.fire=0;f.e254j=null;}
+  E254.jobs.length=0;E254.ws.length=0;E254.burnD.clear();E254.burnF.clear();E254.rebuilt=0;E254.ruined=0;}catch(e){e254err(e);}}
+{const _ng=newGame;newGame=function(){const r=_ng.apply(this,arguments);e254Reset();return r;};}
+{const _sa=svApply;svApply=function(){const r=_sa.apply(this,arguments);e254Reset();return r;};}
+
+// ---------- 255: the Empire's goods never run out ----------
+const E255={v:1,stock:Infinity,sold:{wood:0,stone:0},ships:0};
+function e255Stock(){return E255.stock;}
+{const _k=kbSpawnShip;kbSpawnShip=function(w,st,o){const s=_k.apply(this,arguments);
+  try{if(s&&(s.fromEmpire||(o&&o.fromEmpire)||(s.x>9000))&&((w|0)+(st|0))>0){E255.sold.wood+=w|0;E255.sold.stone+=st|0;E255.ships++;}}catch(e){e251err(e);}return s;};}
+E251.ok=1;
+// 253: the ransom arrival banner stays up for its full time; a banner raised in the same moment (e.g. the hoard overflowing) waits its turn
+{const _dv=e232Deliver;e232Deliver=function(d){const r=_dv.apply(this,arguments);try{if(r&&G&&G.banner&&/ransom/i.test(G.banner.text||'')){E252.rb=G.banner;E252.rbT=G.t+3.8;E252.defer=null;}}catch(e){e251err(e);}return r;};}
+{const _u=update;update=function(dt){const r=_u.apply(this,arguments);
+  try{if(E252.rb&&G){if(G.t<E252.rbT){if(G.banner!==E252.rb){if(G.banner&&!/ransom/i.test(G.banner.text||''))E252.defer=G.banner;G.banner=E252.rb;if(G.banner.t<.5)G.banner.t=.5;}}
+    else{E252.rb=null;if(E252.defer&&!G.banner){G.banner=E252.defer;G.banner.t=Math.max(G.banner.t||0,3);}E252.defer=null;}}}catch(e){e251err(e);}return r;};}
+{const _ng=newGame;newGame=function(){const r=_ng.apply(this,arguments);try{E252.rb=null;E252.defer=null;}catch(e){}return r;};}
+// carry prompt for Teddy: "Return to lair", like Jarl James and the eggs (231)
+{const _da=typeof drawLairArrow==='function'?drawLairArrow:null;
+  if(_da)drawLairArrow=function(){const _t=txt;
+    txt=function(s){if(typeof s==='string'&&/take the Emperor Teddy/i.test(s))arguments[0]='Return to lair';return _t.apply(this,arguments);};
+    try{return _da.apply(this,arguments);}finally{txt=_t;}};}

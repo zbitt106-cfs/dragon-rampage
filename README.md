@@ -1890,3 +1890,11 @@ The walled city sits on the land's west coast like a peninsula. Each of the thre
 The world map now shows the whole Empire landmass inside its frame, with open sea past its far coast. The stray rectangle and the grey band at the edge are gone. The vast ocean between Midgard and the Empire is unchanged: the Empire still lies north of Jormungandr and level with the Kingdom. The swim crossing with no tailwind, the ship sea gate, the level-5 lock, two-player games and iPhone performance are also unchanged. The land is painted once, the first time a dragon heads out across the ocean.
 
 Batch 241b2: the city and the Empire shore now share one coastline, so the strip of dark water beside the outer east wall is gone.
+
+## Batch 251-255: Empire regions, Emperor Teddy's ransom and an Empire that rebuilds
+
+The Eastern Empire's countryside now has ten named regions, like the Kingdom's: the Imperial March, the Aurelian Hills, the Golden Vale, the Vineyard Coast, the Northern Strand, the Lavender Downs, the Silvan Wood, the Marble Heights, the Olive Groves and Cape Imperium. Flying into one shows its name with "Eastern Empire" beneath it, and the world map labels them. The walled city itself is still simply the Eastern Empire.
+
+Emperor Teddy can now be beaten. He is the toughest boss in the land: knock him out until he is dizzy (he is never killed or eaten), then grab him and carry him to your lair, with either dragon in two-player games. Delivering him pays a ransom of 1,000,000 gold into your lair. His banner now says so, and the carry prompt reads "Return to lair".
+
+The Empire has unlimited resources. Its countryside houses, farm fields, scorpion towers and city buildings can be burned down, and Empire workers walk out from the nearest village or the castle to rebuild or replant them for free. The Empire's trade with the Kingdom works exactly as before: the Empire never runs out, so only the Kingdom's gold limits what it buys.
