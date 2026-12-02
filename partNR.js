@@ -11866,3 +11866,30 @@ E251.ok=1;
   if(_da)drawLairArrow=function(){const _t=txt;
     txt=function(s){if(typeof s==='string'&&/take the Emperor Teddy/i.test(s))arguments[0]='Return to lair';return _t.apply(this,arguments);};
     try{return _da.apply(this,arguments);}finally{txt=_t;}};}
+// ======================= QUEUE 251b: Empire region names on the world map fit the island (small iPhone map: smaller font, never past the map frame, no pile-ups) =======================
+const E251B={err:0,drawn:0,skip:0};
+{const _dm=drawMap;drawMap=function(mmx,mmy,mmw,big){if(!big||typeof E251==='undefined')return _dm.apply(this,arguments);
+  const keep={};if(REGION_LABEL.empire){keep.empire=REGION_LABEL.empire;delete REGION_LABEL.empire;}for(const r of E251.R)if(REGION_LABEL[r.k]){keep[r.k]=REGION_LABEL[r.k];delete REGION_LABEL[r.k];}
+  const R0=[],_t=txt;let res;
+  txt=function(t,x,y,size,col,align,bold){try{if(typeof t==='string'){ctx.font=`${bold===false?'':'bold '}${size}px Georgia`;R0.push(lbBox(t,x,y,size,align||'left'));}}catch(e){}return _t.apply(this,arguments);};
+  try{res=_dm.apply(this,arguments);}finally{txt=_t;Object.assign(REGION_LABEL,keep);}
+  try{const s=mmw/(WX1-WX0),mmh=(WY1-WY0)*s,X=x=>mmx+(x-WX0)*s,Y=y=>mmy+(y-WY0)*s,fs=Math.round(clamp(s*190,8,13));
+    const L=R0;
+    // the city and its own label stay clear
+    L.push({x0:X(E232.cx-E232.rx)-2,y0:Y(E232.cy-E232.ry)-2,x1:X(E232.cx+E232.rx)+2,y1:Y(E232.cy+E232.ry)+2});
+    if(keep.empire&&G.visited.empire){const nm=REGION_NAMES.empire||'',[lx,ly]=keep.empire,f2=Math.min(13,fs+3);
+      for(const[ox,oy]of[[0,0],[0,-14],[0,-26],[-50,0],[-50,-16],[0,-40],[-90,0],[-90,-20]]){const x=X(lx)+ox,y=Y(ly)+oy;ctx.font=`bold ${f2}px Georgia`;const b=lbBox(nm,x,y,f2,'center');
+        if(b.x0<mmx+2||b.y0<mmy+2||lbHit(b,L))continue;L.push(b);txt(nm,x,y,f2,'#fff','center');E251B.emp=1;break;}}
+    ctx.font=`bold ${fs}px Georgia`;let n=0,k=0;
+    for(const r of E251.R){if(!G.visited[r.k])continue;const nm=REGION_NAMES[r.k];let done=false;
+      for(const[ox,oy]of[[0,0],[0,-fs*.8],[0,fs*.8]]){const x=X(r.x)+ox,y=Y(r.y)+oy;ctx.font=`bold ${fs}px Georgia`;const b=lbBox(nm,x,y,fs,'center');
+        if(b.x0<mmx+2||b.x1>mmx+mmw-2||b.y0<mmy+2||b.y1>mmy+mmh-2||lbHit(b,L))continue;
+        L.push(b);txt(nm,x,y,fs,'#fff','center');n++;done=true;break;}
+      if(!done)k++;}
+    E251B.drawn=n;E251B.skip=k;E251B.fs=fs;}catch(e){E251B.err++;E251B.last=String(e&&e.message||e);}
+  return res;};}
+// ======================= QUEUE 251c: the ransom pays out with one message: no "Hoard +1,000,000 gold" float rising into the lair caption under the banner =======================
+const E251C={err:0,cut:0};
+{const _dv=e232Deliver;e232Deliver=function(d){const n0=typeof texts!=='undefined'?texts.length:0;const r=_dv.apply(this,arguments);
+  try{if(r&&typeof texts!=='undefined')for(let i=texts.length-1;i>=n0;i--){const t=texts[i];if(t&&/Emperor Teddy's ransom/.test(String(t.txt||''))){texts.splice(i,1);E251C.cut++;}}}catch(e){E251C.err++;}
+  return r;};}
