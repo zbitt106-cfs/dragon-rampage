@@ -235,7 +235,7 @@ function drawMap(mmx,mmy,mmw,big){const s=mmw/(WX1-WX0),mmh=(WY1-WY0)*s,X=x=>mmx
   ell(X(LAIR.x),Y(LAIR.y),big?8:5,big?6:4,'#c80');txt(big?'LAIR (home)':'LAIR',X(LAIR.x),Y(LAIR.y)-6,9,'#ffd27a','center');
   for(const C of CABINS)if(seen(C.x,C.y)){const s=structures.find(q=>q.kind==='cabin'&&(q.cb||0)===CABINS.indexOf(C));ell(X(C.x),Y(C.y),big?4:3,big?4:3,s&&s.state!=='ok'?'#555':'#7c4');if(big)txt(s&&s.state!=='ok'?'Cabin (burned)':"Hunters' cabin",X(C.x),Y(C.y)+13,9,'#cfe8b0','center',false);}if(PR.state==='tower'){const pb=big?5:3.5;ell(X(PR.x),Y(PR.y),pb+1.5,pb+1.5,'#fff');ell(X(PR.x),Y(PR.y),pb,pb,'#f6c');txt(big?(roofOpen()?'♛ Princess (roof broken!)':'♛ Princess (in the keep)'):'♛',X(PR.x)-(big?24:0),Y(PR.y)+(big?4:-5),big?10:9,'#ffb0dc',big?'right':'center',false);}
   ell(X(D.x),Y(D.y),big?6:4,big?6:4,Math.floor(G.t*4)%2?'#f33':'#ff0');
-  ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1;ctx.strokeRect(X(cam.x-VW/2/cam.z),Y(cam.y-VH/2/cam.z),VW/cam.z*s,VH/cam.z*s);
+  if(!big){ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1;ctx.strokeRect(X(cam.x-VW/2/cam.z),Y(cam.y-VH/2/cam.z),VW/cam.z*s,VH/cam.z*s);} // 241b: no camera-view frame on the big world map
   if(big){// region names last, nudged off the town / castle / princess labels (skipped if there's no room)
     const L=MAPLB;MAPLB=null;ctx.font='bold 13px Georgia';
     for(const k in REGION_LABEL){if(!G.visited[k]||k==='castle')continue;const[lx,ly]=REGION_LABEL[k],nm=REGION_NAMES[k];
