@@ -11893,3 +11893,217 @@ const E251C={err:0,cut:0};
 {const _dv=e232Deliver;e232Deliver=function(d){const n0=typeof texts!=='undefined'?texts.length:0;const r=_dv.apply(this,arguments);
   try{if(r&&typeof texts!=='undefined')for(let i=texts.length-1;i>=n0;i--){const t=texts[i];if(t&&/Emperor Teddy's ransom/.test(String(t.txt||''))){texts.splice(i,1);E251C.cut++;}}}catch(e){E251C.err++;}
   return r;};}
+// ======================= QUEUE 256 + 256b (DH-40, Zack 6:32 AM EST Dec 2): the Imperial City moves to the MIDDLE of the Eastern Empire island =======================
+// The walled city (three curtain walls, west gate, east cap + east gate, Teddy's fortress) now stands in the middle of the island
+// instead of on its west coast. The island keeps its big shape and its west coast (the vast ocean crossing is unchanged); the old
+// "shoulder" the city peninsula grew from is gone, so the coastline is one smooth piece. The countryside is planned round the walls:
+// nothing (houses, villages, farms, forests, towers, roads) comes within E256.clr of the outer wall; roads leave from the east and
+// west gates and never cut across the city. The harbour (piers + warehouses, the boats that chase a dragon carrying Teddy) moves to
+// the west coast at the end of the west-gate road. The sea gate for ships, princes and the treasure ship (E243.gate) is unchanged.
+const E256={v:1,err:null,clr:170,roadClr:90,cx:0,cy:2200,wc:0,port:null};
+function e256err(e){try{if(!E256.err)E256.err=String((e&&e.stack)||e).slice(0,240);}catch(_e){}}
+try{
+  const S0=E241B.SH[0];
+  // the stadium (west arc .. east cap) is centred on the island's middle
+  E256.cy=S0.y;E256.cx=Math.round(S0.x-(1300/2));
+  E243.C=E256.cx;E243.cy=E256.cy;
+  E232.cx=E256.cx;E232.cy=E256.cy;
+  if(typeof E235==='object'){E235.cx=E256.cx+35;E235.cy=E256.cy;}
+  E241B.CE=E232.cx+1300;
+  E243.CITYX=E241B.CE+E232.wr[0]+100;
+  // one landmass: the big island + the city's own ground (no west shoulder)
+  E241B.SH=[S0,{x:E232.cx,y:E232.cy,rx:E232.rx,ry:E232.ry,wob:0}];
+  E241B.X1=Math.max(...E241B.SH.map(s=>s.x+s.rx));
+  // west coast at the city's latitude, and the harbour there
+  let wc=E243.EX0;for(let x=E243.EX0;x<E232.cx;x+=10){if(e241bLand(x,E256.cy,0)){wc=x;break;}}
+  E256.wc=wc;E256.port={x:wc,y:E256.cy};
+  if(typeof REGION_LABEL==='object')REGION_LABEL.empire=[E232.cx+650,E232.cy-E232.ry-260];
+  if(typeof REGION_SUB==='object')REGION_SUB.empire='The walled city stands in the middle of the island, ringed by farms, forests and villages';
+}catch(e){e256err(e);}
+function e256CityD(x,y){const cx=E232.cx,cy=E232.cy,R0=E232.wr[0],CE=E241B.CE;
+  if(x<=cx)return Math.hypot(x-cx,y-cy)-R0;if(x<=CE)return Math.abs(y-cy)-R0;return Math.hypot(x-CE,y-cy)-R0;}
+function e256NearPort(x,y,m){const p=E256.port;if(!p)return false;return Math.abs(x-p.x)<m+200&&Math.abs(y-p.y)<m+120;}
+function e256SegHits(A,B){for(let k=1;k<40;k++){const t=k/40,x=A.x+(B.x-A.x)*t,y=A.y+(B.y-A.y)*t;if(e256CityD(x,y)<E256.roadClr)return true;}return false;}
+function e256CurveHits(r){for(let k=1;k<48;k++){const t=k/48,u=1-t,x=u*u*r.ax+2*u*t*r.qx+t*t*r.bx,y=u*u*r.ay+2*u*t*r.qy+t*t*r.by;
+  // the first / last stretch of a gate road may touch its own gate
+  const dA=Math.hypot(x-r.ax,y-r.ay),dB=Math.hypot(x-r.bx,y-r.by);if((dA<160&&e256CityD(r.ax,r.ay)<80)||(dB<160&&e256CityD(r.bx,r.by)<80))continue;
+  if(e256CityD(x,y)<E256.roadClr)return true;}return false;}
+// the harbour sits on the west coast now
+e232Harbor=function(){return {x:E256.wc-110,y:E232.cy};};
+// the ocean crossing ends at the island's west coast (not at the city walls)
+e243Crossing=function(d){return d.x>E243.OLD-600&&d.x<E256.wc+200&&d.y>E243.YA-200&&d.y<E243.YB+200;};
+e232Near=function(pad){pad=pad||4200;try{const ds=e232Ds(),wx=E256.wc-3600;for(const d of ds){if(!d||d.dead||d.hp<=0)continue;
+    if(Math.hypot(d.x-E232.cx,d.y-E232.cy)<pad)return d;if(d.x>wx&&d.y>E243.EY0&&d.y<E243.EY1)return d;}}catch(e){e256err(e);}return null;};
+{const _st=e243Stats;e243Stats=function(){const r=_st.apply(this,arguments);try{r.west=E256.wc;r.ocean=Math.round(E256.wc-coastX(E232.cy));r.cityMid=1;}catch(e){e256err(e);}return r;};}
+// regions: the city keeps "The Eastern Empire"; the ten named regions ring it
+E251.cityPad=300;
+e251City=function(x,y){return e256CityD(x,y)<E251.cityPad;};
+{const P={emp_march:[28600,2300],emp_hills:[27200,300],emp_vale:[34200,4700],emp_vines:[26400,3900],emp_strand:[32400,-500],
+    emp_downs:[36800,-100],emp_wood:[37800,4500],emp_heights:[38900,1900],emp_groves:[30200,4900],emp_cape:[42300,2100]};
+  try{for(const r of E251.R){const p=P[r.k];if(!p)continue;r.x=p[0];r.y=p[1];REGION_LABEL[r.k]=[r.x,r.y];}}catch(e){e256err(e);}}
+// the city's dock warehouses move to the harbour; nothing of the city stands outside the walls
+{const _p=e232Plan;e232Plan=function(){const was=E232.planned;const r=_p.apply(this,arguments);
+  try{if(!was&&E232.planB){let i=0;for(const b of E232.planB){if(!b.dock)continue;b.x=E256.port.x+70+(i%3)*44;b.y=E256.cy-110+Math.floor(i/3)*220+(i%3)*14;i++;}}}catch(e){e256err(e);}return r;};}
+e232DrawHarbor=function(){};
+function e256DrawPort(x0,y0,x1,y1){const p=E256.port;if(!p||p.x<x0-300||p.x>x1+300||p.y<y0-300||p.y>y1+300)return;
+  const cx=p.x,cy=p.y;
+  for(let i=0;i<3;i++){const y=cy-60+i*60;rect(cx-150,y-8,190,16,'#6a5a40');rect(cx-150,y-8,190,3,'#8a7a58');
+    for(let q=0;q<7;q++)rect(cx-140+q*26,y+8,6,10,'#4a3a28');}
+  rect(cx+30,cy-100,18,200,'#5a4e40');rect(cx+30,cy-100,18,4,'#7a6e5c');
+  // the harbour warehouses (city buildings; the city itself only draws them when the walls are in view)
+}
+// warehouses are drawn after the countryside (its grass would cover them otherwise)
+function e256DrawDocks(x0,y0,x1,y1){const p=E256.port;if(!p||p.x<x0-300||p.x>x1+300||p.y<y0-400||p.y>y1+400)return;
+  if(e232InView(x0,y0,x1,y1))return;let n=0;const q0=E241.q;E241.q=[];
+  for(const b of (E232.bld||[]))if(b.dock&&b.x>x0-80&&b.x<x1+80&&b.y>y0-80&&b.y<y1+120){e232DrawBld(b);n++;}
+  if(n){e241Flush();E256.dockDrawn=(E256.dockDrawn|0)+n;}E241.q=q0;}
+{const _d=e241bDraw;e241bDraw=function(x0,y0,x1,y1){try{e256DrawPort(x0,y0,x1,y1);}catch(e){e256err(e);}const r=_d.apply(this,arguments);try{e256DrawDocks(x0,y0,x1,y1);}catch(e){e256err(e);}return r;};}
+e241bPlan=function(){if(E241B.decor)return;const t0=performance.now();
+  const D=[],V=[],FIELDS=[],FOR=[],ROADS=[],HILLS=[],FOLK=[];E241B.decor=D;E241B.vil=V;E241B.fields=FIELDS;E241B.forests=FOR;E241B.roads=ROADS;E241B.hills=HILLS;E241B.folk=FOLK;
+  const H=e241h,cx=E232.cx,cy=E232.cy,R0=E232.wr[0],CE=E241B.CE;
+  const cityD=(x,y)=>{if(x<=cx)return Math.hypot(x-cx,y-cy)-R0;if(x<=CE)return Math.abs(y-cy)-R0;return Math.hypot(x-CE,y-cy)-R0;};
+  const deep=(x,y,m)=>e241bLand(x,y,-m);  // at least m inland
+  const ok=(x,y,m)=>deep(x,y,m)&&cityD(x,y)>E256.clr+Math.min(m,400)&&!e256NearPort(x,y,320+Math.min(m,300));
+  const X0=E243.EX0,X1=E241B.X1,Y0=E243.EY0,Y1=E243.EY1;
+  // villages
+  let s=1;for(let t=0;t<6000&&V.length<13;t++){s++;const x=X0+H(s*31+7)*(X1-X0),y=Y0+H(s*37+11)*(Y1-Y0);
+    if(!ok(x,y,700)||cityD(x,y)<1500)continue;if(V.some(v=>Math.hypot(v.x-x,v.y-y)<2300))continue;V.push({x,y,r:300+H(s*41)*120,i:V.length});}
+  // roads: the east gate, then a tree joining every village (Prim), each road a gentle curve
+  const gate={x:CE+R0+40,y:cy},wg={x:cx-R0-40,y:cy},nodes=[gate,wg].concat(V),inT=[0,1];
+  while(inT.length<nodes.length){let best=null;for(const a of inT)for(let b=0;b<nodes.length;b++){if(inT.includes(b))continue;if(e256SegHits(nodes[a],nodes[b]))continue;
+      const d=Math.hypot(nodes[a].x-nodes[b].x,nodes[a].y-nodes[b].y);if(!best||d<best.d)best={a,b,d};}
+    if(!best)break;inT.push(best.b);const A=nodes[best.a],B=nodes[best.b],mx=(A.x+B.x)/2,my=(A.y+B.y)/2,nx=-(B.y-A.y)/best.d,ny=(B.x-A.x)/best.d,o=(H(best.b*13+5)-.5)*best.d*.35;
+    let qx=mx+nx*o,qy=my+ny*o;if(!e241bLand(qx,qy,-200)||e256CurveHits({ax:A.x,ay:A.y,qx,qy,bx:B.x,by:B.y})){qx=mx;qy=my;}
+    ROADS.push({ax:A.x,ay:A.y,qx,qy,bx:B.x,by:B.y,main:best.a<=1});}
+  // a coast road from the gate north and south round the city walls to the harbour shoulder
+  ROADS.push({ax:gate.x,ay:gate.y,qx:CE+R0+300,qy:cy-R0-500,bx:cx+200,by:cy-R0-260,main:0});
+  ROADS.push({ax:gate.x,ay:gate.y,qx:CE+R0+300,qy:cy+R0+500,bx:cx+200,by:cy+R0+260,main:0});
+  // 256: the west gate road to the harbour on the west coast
+  ROADS.push({ax:wg.x,ay:cy,qx:(wg.x+E256.port.x+50)/2,qy:cy,bx:E256.port.x+50,by:cy,main:1});
+  for(let i=ROADS.length-1;i>=0;i--)if(e256CurveHits(ROADS[i]))ROADS.splice(i,1);
+  const qpt=(r,t)=>{const u=1-t;return {x:u*u*r.ax+2*u*t*r.qx+t*t*r.bx,y:u*u*r.ay+2*u*t*r.qy+t*t*r.by};};
+  const nearRoad=(x,y,m)=>{for(const r of ROADS)for(let k=0;k<=24;k++){const p=qpt(r,k/24);if(Math.abs(p.x-x)<m&&Math.abs(p.y-y)<m&&Math.hypot(p.x-x,p.y-y)<m)return true;}return false;};
+  // hills
+  for(let t=0;t<900&&HILLS.length<14;t++){s++;const x=X0+H(s*17+3)*(X1-X0),y=Y0+H(s*19+5)*(Y1-Y0);
+    if(!ok(x,y,500)||V.some(v=>Math.hypot(v.x-x,v.y-y)<1100)||cityD(x,y)<1400)continue;if(HILLS.some(h=>Math.hypot(h.x-x,h.y-y)<1500))continue;HILLS.push({x,y,r:420+H(s*23)*420});}
+  // forests
+  for(let t=0;t<3000&&FOR.length<20;t++){s++;const x=X0+H(s*43+1)*(X1-X0),y=Y0+H(s*47+9)*(Y1-Y0);
+    if(!ok(x,y,300)||cityD(x,y)<900)continue;if(V.some(v=>Math.hypot(v.x-x,v.y-y)<v.r+900))continue;
+    if(FOR.some(f=>Math.hypot(f.x-x,f.y-y)<f.r+700))continue;FOR.push({x,y,r:420+H(s*53)*520,i:FOR.length});}
+  const inForest=(x,y,m)=>FOR.some(f=>Math.hypot(f.x-x,f.y-y)<f.r+(m||0));
+  // fields round each village
+  const FT=['wheat','wheat','veg','vine','pasture','pasture','lav','olive'];
+  for(const v of V){const n=6+(H(v.i*7+3)*4|0);for(let j=0;j<n*3&&FIELDS.filter(f=>f.v===v.i).length<n;j++){s++;
+      const a=H(s*29+1)*Math.PI*2,r=v.r+260+H(s*31+2)*700,x=v.x+Math.cos(a)*r,y=v.y+Math.sin(a)*r*.8,w=240+H(s*3)*220,h=170+H(s*5)*150,ang=(H(s*7)-.5)*.7;
+      if(!ok(x,y,Math.max(w,h)*.6+60)||inForest(x,y,Math.max(w,h)*.7)||nearRoad(x,y,Math.max(w,h)*.55+30))continue;
+      if(FIELDS.some(f=>Math.abs(f.x-x)<(f.w+w)*.55&&Math.abs(f.y-y)<(f.h+h)*.6))continue;
+      if(V.some(u=>Math.hypot(u.x-x,u.y-y)<u.r+Math.max(w,h)*.5))continue;
+      FIELDS.push({x,y,w,h,ang,t:FT[(s*5)%FT.length],v:v.i,s});}}
+  // stand-alone farms between the villages
+  for(let t=0;t<1600&&FIELDS.length<170;t++){s++;const x=X0+H(s*61+3)*(X1-X0),y=Y0+H(s*67+5)*(Y1-Y0),w=260+H(s*3)*200,h=180+H(s*5)*140,ang=(H(s*7)-.5)*.6;
+    if(!ok(x,y,Math.max(w,h)*.6+80)||inForest(x,y,Math.max(w,h)*.7)||nearRoad(x,y,Math.max(w,h)*.55+30)||HILLS.some(q=>Math.hypot(q.x-x,q.y-y)<q.r*.8))continue;
+    if(FIELDS.some(f=>Math.abs(f.x-x)<(f.w+w)*.55&&Math.abs(f.y-y)<(f.h+h)*.6))continue;
+    if(V.some(u=>Math.hypot(u.x-x,u.y-y)<u.r+Math.max(w,h)*.5))continue;
+    FIELDS.push({x,y,w,h,ang,t:FT[(s*3)%FT.length],v:-1,s});}
+  const inField=(x,y,m)=>FIELDS.some(f=>{const dx=x-f.x,dy=y-f.y,c=Math.cos(-f.ang),sn=Math.sin(-f.ang),u=dx*c-dy*sn,w=dx*sn+dy*c;return Math.abs(u)<f.w/2+(m||0)&&Math.abs(w)<f.h/2+(m||0);});
+  const add=(o)=>{D.push(o);};
+  // villages: plaza, houses, temple, market stalls, carts, gardens, folk
+  const KB=['domus','domus','villa','insula','domus','market','temple','bath','tower','ware','domus','insula','villa','domus'];
+  for(const v of V){const nB=9+(H(v.i*11+1)*6|0);let got=0;
+    add({k:'p',p:'obelisk',x:v.x,y:v.y-6,v:v.i});
+    for(let j=0;j<6;j++){const a=j/6*Math.PI*2+.3;add({k:'p',p:j%3===2?'planter':'stall',x:v.x+Math.cos(a)*62,y:v.y+Math.sin(a)*44,v:(v.i+j)%6});}
+    for(let j=0;j<nB*6&&got<nB;j++){s++;const a=H(s*13+2)*Math.PI*2,r=120+H(s*17+3)*(v.r-90),x=v.x+Math.cos(a)*r,y=v.y+Math.sin(a)*r*.75;
+      const kind=KB[(got+v.i*3)%KB.length],f=E241_FOOT[kind]||[50,6,34];
+      if(!deep(x,y,120)||cityD(x,y)<E256.clr+80||e256NearPort(x,y,300)||nearRoad(x,y,f[0]*.45+18))continue;
+      if(D.some(o=>o.k==='b'&&Math.abs(o.x-x)<(o.fw+f[0])*.5*.8+8&&Math.abs(o.y-y)<(f[2]+o.fh)*.5+12))continue;
+      add({k:'b',b:kind,x,y,v:(s*3)%6,fw:f[0]*.8,fh:f[2]*.8,vil:v.i});got++;}
+    v.nB=got;
+    for(let j=0;j<14;j++){s++;const a=H(s*19+4)*Math.PI*2,r=v.r*.4+H(s*23+6)*v.r*.9,x=v.x+Math.cos(a)*r,y=v.y+Math.sin(a)*r*.8;
+      if(!deep(x,y,60)||cityD(x,y)<E256.clr||D.some(o=>o.k==='b'&&Math.abs(o.x-x)<o.fw*.6&&y>o.y-o.fh-6&&y<o.y+14))continue;
+      add({k:'p',p:['cypress','olive','bed','cart','amphora','cypress','plane','bench'][j%8],x,y,v:j%6});}
+    for(let j=0;j<12;j++){s++;const a=H(s*7+5)*Math.PI*2,r=50+H(s*11)*v.r*.8,x=v.x+Math.cos(a)*r,y=v.y+Math.sin(a)*r*.7;
+      FOLK.push({x,y,x2:x+(H(s*3)-.5)*120,y2:y+(H(s*5)-.5)*60,ty:(s*7)%12,sp:.12+H(s*9)*.2,ph:H(s*13)*6.28});}}
+  // farms: farmhouses, haystacks, animals, workers, fences
+  for(const f of FIELDS){const c=Math.cos(f.ang),sn=Math.sin(f.ang),P=(u,w)=>({x:f.x+u*c-w*sn,y:f.y+u*sn+w*c});
+    if(H(f.s*3+1)<.55){const p=P(f.w/2+50,-f.h/2+30);if(deep(p.x,p.y,60)&&cityD(p.x,p.y)>E256.clr+60&&!e256NearPort(p.x,p.y,300)&&!nearRoad(p.x,p.y,50)&&!inForest(p.x,p.y,20))add({k:'b',b:H(f.s)<.5?'villa':'domus',x:p.x,y:p.y,v:f.s%6,fw:60,fh:36});}
+    if(f.t==='pasture'){const n=4+(H(f.s*5)*6|0);for(let j=0;j<n;j++){const p=P((H(f.s*7+j)-.5)*f.w*.8,(H(f.s*11+j)-.5)*f.h*.8);add({k:'a',a:H(f.s*13+j)<.6?'sheep':'cow',x:p.x,y:p.y,v:j%3,ph:H(f.s+j)*6.28,dir:H(f.s*17+j)<.5?-1:1});}}
+    else if(f.t==='wheat'){for(let j=0;j<3;j++){const p=P((H(f.s*7+j)-.5)*f.w*.7,(H(f.s*11+j)-.5)*f.h*.7);add({k:'a',a:'hay',x:p.x,y:p.y,v:j});}}
+    else if(f.t==='olive'){for(let u=-f.w/2+30;u<f.w/2-10;u+=52)for(let w=-f.h/2+30;w<f.h/2-10;w+=48){const p=P(u,w);add({k:'p',p:'olive',x:p.x,y:p.y,v:((u+w)|0)%6});}}
+    if(H(f.s*19)<.6){const p=P((H(f.s*23)-.5)*f.w*.6,(H(f.s*29)-.5)*f.h*.6);FOLK.push({x:p.x,y:p.y,x2:p.x+40*c,y2:p.y+40*sn,ty:(f.s*5)%12,sp:.08+H(f.s*31)*.1,ph:H(f.s*37)*6.28});}
+    for(const [u0,w0,u1,w1] of [[-1,-1,1,-1],[1,-1,1,1],[1,1,-1,1],[-1,1,-1,-1]]){const n=Math.max(2,Math.round(Math.hypot((u1-u0)*f.w/2,(w1-w0)*f.h/2)/26));
+      for(let j=0;j<n;j++){const tt=(j+.5)/n,p=P((u0+(u1-u0)*tt)*f.w/2,(w0+(w1-w0)*tt)*f.h/2);if(H(f.s*41+j*3+u0*7+w0)<.12)continue;add({k:'a',a:'fence',x:p.x,y:p.y,v:0,f:1});}}}
+  // forests: trees on a jittered grid, thinning at the rim
+  for(const fo of FOR){const sp=58;for(let y=fo.y-fo.r;y<fo.y+fo.r;y+=sp*.8)for(let x=fo.x-fo.r;x<fo.x+fo.r;x+=sp){s++;
+      const jx=x+(H(s*3)-.5)*sp*.8,jy=y+(H(s*5)-.5)*sp*.6,d=Math.hypot(jx-fo.x,(jy-fo.y)*1.1)/fo.r;
+      if(d>1||H(s*7)<d*d*.8)continue;if(!deep(jx,jy,90)||cityD(jx,jy)<E256.clr||e256NearPort(jx,jy,260)||nearRoad(jx,jy,40)||inField(jx,jy,20))continue;
+      const sea=!e241bLand(jx,jy,-350);add({k:'p',p:sea?'palm':(H(s*11)<.55?'plane':H(s*13)<.55?'cypress':'olive'),x:jx,y:jy,v:(s*7)%6,tr:1});}}
+  // cypress avenues along the Roman roads, carts and milestones
+  for(const r of ROADS){const L=Math.hypot(r.bx-r.ax,r.by-r.ay),n=Math.floor(L/110);
+    for(let k=1;k<n;k++){const t=k/n,p=qpt(r,t),q=qpt(r,Math.min(1,t+.01)),dx=q.x-p.x,dy=q.y-p.y,l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l;s++;
+      for(const sd of[-1,1]){const x=p.x+nx*sd*46,y=p.y+ny*sd*46;if(H(s*3+sd)<(r.main?.25:.5)||!deep(x,y,40)||cityD(x,y)<E256.clr)continue;
+        if(D.some(o=>o.k==='b'&&Math.abs(o.x-x)<o.fw*.6&&y>o.y-o.fh-10&&y<o.y+16))continue;add({k:'p',p:'cypress',x,y,v:(s+sd)%6,tr:1});}
+      if(k%9===4&&cityD(p.x,p.y)>E256.clr+40&&!e256NearPort(p.x,p.y,220))add({k:'p',p:'cart',x:p.x+nx*12,y:p.y+ny*12,v:k%6});
+      if(k%14===7&&cityD(p.x,p.y)>E256.clr+40&&!e256NearPort(p.x,p.y,220))add({k:'p',p:'statue',x:p.x+nx*-30,y:p.y+ny*-30,v:k%6});}}
+  // meadows: lone trees, flower beds, rocks on the hills, palms on the beaches
+  for(let t=0;t<20000&&D.length<15000;t++){s++;const x=X0+H(s*71+3)*(X1-X0),y=Y0+H(s*73+5)*(Y1-Y0);
+    if(!e241bLand(x,y,-40)||cityD(x,y)<E256.clr||e256NearPort(x,y,260)||nearRoad(x,y,40)||inField(x,y,16)||inForest(x,y,-10))continue;
+    if(V.some(v=>Math.hypot(v.x-x,v.y-y)<v.r))continue;
+    const coast=!e241bLand(x,y,-260),hill=HILLS.find(q=>Math.hypot(q.x-x,q.y-y)<q.r);const u=H(s*79);
+    if(coast){if(u<.25)add({k:'p',p:'palm',x,y,v:s%6,tr:1});else if(u<.33)add({k:'a',a:'rock',x,y,v:s%3});}
+    else if(hill){if(u<.18)add({k:'a',a:'rock',x,y,v:s%3});else if(u<.26)add({k:'p',p:'cypress',x,y,v:s%6,tr:1});else if(u<.30)add({k:'a',a:'sheep',x,y,v:s%3,ph:u*40,dir:u<.28?1:-1});}
+    else{if(u<.07)add({k:'p',p:['olive','plane','cypress'][s%3],x,y,v:s%6,tr:1});else if(u<.10)add({k:'p',p:'bed',x,y,v:s%6});else if(u<.115)add({k:'a',a:'rock',x,y,v:s%3});}}
+  // a lighthouse on the far east cape, a hilltop temple
+  {const lx=E241B.SH[0].x+E241B.SH[0].rx*.86,ly=E241B.SH[0].y;for(let k=0;k<40;k++){const x=lx-k*40;if(deep(x,ly,120)){add({k:'b',b:'tower',x,y:ly,v:2,fw:30,fh:30,sc:1.1});break;}}}
+  if(HILLS[0])add({k:'b',b:'temple',x:HILLS[0].x,y:HILLS[0].y,v:1,fw:64,fh:46});
+  // bins (800 units), each kept y-sorted
+  const B=new Map();for(const o of D){const k=(Math.floor(o.x/800))+','+(Math.floor(o.y/800));let a=B.get(k);if(!a){a=[];B.set(k,a);}a.push(o);}
+  for(const a of B.values())a.sort((p,q)=>p.y-q.y);E241B.bins=B;
+  E241B.stats.items=D.length;E241B.stats.folk=FOLK.length;E241B.stats.planMs=Math.round(performance.now()-t0);};
+e232ChaseTick=function(dt){
+  const c=e232Carrier();
+  if(!c){for(const b of E232B.boats)b.dead=1;E232B.boats=E232B.boats.filter(b=>!b.dead);return;}
+  const sea=typeof inSea==='function'&&inSea(c.x,c.y),off=c.x<E256.wc-40;
+  const sols=(E232.sol||[]).filter(u=>u&&!u.dead).slice(0,E232B.capChase);
+  if((sea||off)&&E232B.boats.length<E232B.capBoat){
+    const need=Math.min(E232B.capBoat-E232B.boats.length,2),h=e232Harbor();
+    for(let i=0;i<need;i++){
+      const b={kind:'empboat',x:h.x-30-i*18,y:h.y-20+i*22,ang:Math.PI,sp:90,crew:[],e232:1,dead:false};
+      const free=sols.filter(u=>!u.boat&&e232Land&&(e232NR(u.x,u.y)<1.4||Math.hypot(u.x-h.x,u.y-h.y)<280));
+      for(let k=0;k<2&&k<free.length;k++){free[k].boat=b;b.crew.push(free[k]);free[k].x=b.x;free[k].y=b.y;}
+      E232B.boats.push(b);
+    }
+  }
+  for(const b of E232B.boats){
+    if(b.dead)continue;
+    const tx=c.x,ty=c.y,wet=typeof inSea==='function'?inSea(c.x,c.y):true;
+    let gx=tx,gy=ty;
+    if(!wet){gx=Math.min(tx,E256.wc-80);if(typeof inSea==='function'&&!inSea(gx,gy)){gx=e232Harbor().x-80;gy=e232Harbor().y;}}
+    const a=Math.atan2(gy-b.y,gx-b.x);b.ang=a;b.x+=Math.cos(a)*b.sp*dt;b.y+=Math.sin(a)*b.sp*dt;
+    for(const u of b.crew){if(!u||u.dead)continue;u.x=b.x;u.y=b.y;u.tgt=c;}
+  }
+  E232B.boats=E232B.boats.filter(b=>!b.dead);
+};
+// test helper: every countryside item, road and village keeps clear of the walls
+function e256Check(){e241bPlan();const out={near:0,bNear:0,roadNear:0,minB:1e9,minAny:1e9,minRoad:1e9,vil:E241B.vil.length,roads:E241B.roads.length,wc:E256.wc,cx:E232.cx,cy:E232.cy,CE:E241B.CE};
+  for(const o of E241B.decor){const d=e256CityD(o.x,o.y);out.minAny=Math.min(out.minAny,d);if(o.k==='b'){out.minB=Math.min(out.minB,d);if(d<E256.clr)out.bNear++;}else if(d<E256.clr-10)out.near++;}
+  for(const r of E241B.roads){for(let k=1;k<48;k++){const t=k/48,u=1-t,x=u*u*r.ax+2*u*t*r.qx+t*t*r.bx,y=u*u*r.ay+2*u*t*r.qy+t*t*r.by;
+      const dA=Math.hypot(x-r.ax,y-r.ay),dB=Math.hypot(x-r.bx,y-r.by);if((dA<160&&e256CityD(r.ax,r.ay)<80)||(dB<160&&e256CityD(r.bx,r.by)<80))continue;
+      const d=e256CityD(x,y);out.minRoad=Math.min(out.minRoad,d);if(d<E256.roadClr-1)out.roadNear++;}}
+  out.fieldNear=0;for(const f of E241B.fields){for(const[u,w]of[[-1,-1],[1,-1],[1,1],[-1,1],[0,0]]){const c=Math.cos(f.ang),s=Math.sin(f.ang),x=f.x+u*f.w/2*c-w*f.h/2*s,y=f.y+u*f.w/2*s+w*f.h/2*c;if(e256CityD(x,y)<E256.clr-40){out.fieldNear++;break;}}}
+  out.vilMin=Math.min(...E241B.vil.map(v=>e256CityD(v.x,v.y)));out.forestNear=E241B.forests.filter(f=>e256CityD(f.x,f.y)<f.r*.3).length;
+  out.mid={dx:Math.round((E232.cx+650)-E241B.SH[0].x),dy:Math.round(E232.cy-E241B.SH[0].y)};out.err=E256.err;return out;}
+// 256 fix 2: things that were anchored on the city's old spot (y 3920, the west shore) stay where they were now the city is mid-island.
+//  - the pre-level-5 approach lock (x 9400) keeps its old north/south band round the sea-gate lane, not the new city row
+//  - a prince's fleet casts off from the sea gate (it took its row from the new harbour, ending up 1,700 px north of the gate)
+//  - "crossing now" (city streaming) is the ocean between the mainland and the island's west coast
+E256.ay=E243.gate.y;
+e232InApproach=function(x,y){return y>E256.ay-E232.ry-700&&y<E256.ay+E232.ry+700&&x>e232LockX();};
+e232CrossingNow=function(){try{const ds=e232Ds();for(const d of ds){if(!d||d.dead)continue;if(d.x>e232LockX()-400&&d.x<E256.wc+80&&d.y>E243.YA-200&&d.y<E243.YB+200)return true;}}catch(e){}return false;};
+{const _d=e232Draw;e232Draw=function(){let lx=null;
+  try{if(!e232Open()){const z=cam.z,vw=VW/z,vh=VH/z,x0=cam.x-vw/2-80,y0=cam.y-vh/2-80,x1=cam.x+vw/2+80,y1=cam.y+vh/2+140,Lx=e232LockX(),yA=E256.ay-E232.ry-700,yB=E256.ay+E232.ry+700;
+    if(x1>Lx-40&&x0<Lx+40&&y1>yA&&y0<yB){ctx.save();ctx.strokeStyle='rgba(220,190,100,'+(0.35+0.2*Math.sin((G&&G.t||0)*3))+')';ctx.lineWidth=6;ctx.setLineDash([16,12]);ctx.beginPath();ctx.moveTo(Lx,Math.max(y0,yA));ctx.lineTo(Lx,Math.min(y1,yB));ctx.stroke();ctx.setLineDash([]);ctx.restore();}
+    lx=e232LockX;e232LockX=function(){return -1e9;};}}catch(e){e256err(e);}  // the old line (drawn on the new row) is skipped
+  try{return _d.apply(this,arguments);}finally{if(lx)e232LockX=lx;}};}
+{const _lf=launchFleet;launchFleet=function(){const r=_lf.apply(this,arguments);
+  try{const c=typeof PRN!=='undefined'?PRN.cur:null,dy=E243.gate.y-E232.cy;
+    if(c&&c.fleet&&dy)for(const s of c.fleet)if(s&&s.fromEmpire&&Math.abs(s.x-E243.gate.x)<600&&Math.abs(s.y-E232.cy)<300){s.y+=dy;E256.fleetY=(E256.fleetY|0)+1;}}catch(e){e256err(e);}return r;};}
