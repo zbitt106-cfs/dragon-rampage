@@ -6349,6 +6349,63 @@ for(const e of['touchstart','touchend','click','keydown'])addEventListener(e,muU
 // ---------- hunger drains at ~40% while resting in the lair ----------
 const LAIR_HUNGER=.4;
 {const _dh=desertHunger;desertHunger=function(){if(!G.easy&&regionKey(D.x,D.y)==='lair')return LAIR_HUNGER;return _dh();};}
+// ---------- 257 (DH-41): recorded Gemini music. Title song "Fly Away Little Dragon" on the title screen; region themes for
+// pastoral (Kingdom Farmland "Tiptoe Over the Valley"), fanfare (Royal Castle "The Royal Jubilee"), forest ("Under Leafy Skies")
+// and desert ("Dunes of Gold"). Each file is a mastered AAC loop: it plays from 0 (optional intro) and then loops loopStart..loopEnd.
+// Adding a track later = drop the file in music/ and add one line to GM257.tracks / GM257.moods (and to sw.js CORE).
+// Decoded lazily after the first gesture (WebAudio unlock), played as a looping AudioBufferSourceNode into the music bus, so the
+// music volume and mute apply. ~2 s crossfades with the procedural themes, which stay as the fallback when a file fails to load.
+const GM257={fade:2,dir:'music/',
+  tracks:{
+    title:{file:'title.m4a',loopStart:0,loopEnd:96.01},
+    farm:{file:'farm.m4a',loopStart:7.894,loopEnd:72.86},
+    castle:{file:'castle.m4a',loopStart:15.22,loopEnd:79.224},
+    forest:{file:'forest.m4a',loopStart:0,loopEnd:61.304},
+    desert:{file:'desert.m4a',loopStart:8.2254,loopEnd:64.2286}},
+  moods:{pastoral:'farm',fanfare:'castle',forest:'forest',desert:'desert'},
+  st:{},cur:null,gest:false,fetches:0,decodes:0,starts:0};
+function gm257Want(){if(scene==='title')return'title';if(scene!=='play')return null;return GM257.moods[AUD.mood]||null;}
+function gm257Fetch(id){const t=GM257.tracks[id],s=GM257.st[id]||(GM257.st[id]={s:'idle'});
+  if(s.s!=='idle')return s.p;s.s='fetching';GM257.fetches++;
+  s.p=fetch(GM257.dir+t.file).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();})
+    .then(ab=>{s.ab=ab;s.s='fetched';},e=>{s.s='fail';s.err=String(e&&e.message||e);});
+  return s.p;}
+function gm257Decode(id){const s=GM257.st[id],a=AC;if(!s||s.s!=='fetched'||!a)return;
+  const ab=s.ab;s.ab=null;s.s='decoding';GM257.decodes++;
+  let p;try{p=a.decodeAudioData(ab);}catch(e){p=Promise.reject(e);}
+  p.then(buf=>{s.buf=buf;s.s='ready';},e=>{s.s='fail';s.err=String(e&&e.message||e);});}
+function gm257Start(id){const B=abus(),t=GM257.tracks[id],s=GM257.st[id];if(!B||!s||!s.buf)return;
+  const src=B.a.createBufferSource(),g=B.a.createGain(),now=B.a.currentTime;src.buffer=s.buf;src.loop=true;
+  src.loopStart=Math.max(0,Math.min(t.loopStart,s.buf.duration));src.loopEnd=Math.min(t.loopEnd,s.buf.duration);
+  g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(t.vol||1,now+GM257.fade);src.connect(g);g.connect(B.music);src.start(now);
+  s.src=src;s.g=g;s.t0=now;GM257.starts++;}
+function gm257Stop(id){const B=abus(),s=GM257.st[id];if(!B||!s||!s.src)return;const now=B.a.currentTime,src=s.src;
+  s.g.gain.cancelScheduledValues(now);s.g.gain.setValueAtTime(s.g.gain.value,now);s.g.gain.linearRampToValueAtTime(0,now+GM257.fade);
+  try{src.stop(now+GM257.fade+.1);}catch(e){}s.src=null;s.g=null;}
+// while a recorded track sounds, the procedural mood channels are held silent; released (with the usual fade) when it stops
+function gm257Duck(on){const B=ABUS;if(!B)return;const now=B.a.currentTime;
+  if(on){if(!GM257.duck){for(const n in B.moods){const c=B.moods[n];if(!c.gm257d){c.gm257d=true;c.g.gain.cancelScheduledValues(now);c.g.gain.setValueAtTime(c.g.gain.value,now);c.g.gain.linearRampToValueAtTime(0,now+GM257.fade);}}GM257.duck=true;}}
+  else if(GM257.duck){GM257.duck=false;for(const n in B.moods){const c=B.moods[n];if(c.gm257d){c.gm257d=false;if(c.on){const vol=(MOODS[n]&&MOODS[n].vol)||.9;c.g.gain.cancelScheduledValues(now);c.g.gain.setValueAtTime(c.g.gain.value,now);c.g.gain.linearRampToValueAtTime(vol,now+GM257.fade);}}}}}
+function gm257Tick(){const B=ABUS;if(!B)return;
+  if(!GM257.gest){if(!MU.unlocked&&B.a.state!=='running')return;GM257.gest=true;}
+  const w=gm257Want();
+  if(w){gm257Fetch(w);gm257Decode(w);}
+  // prefetch the other tracks once the wanted one is in (idle, after startup)
+  if(!GM257.pre&&w&&GM257.st[w]&&/ready|fail/.test(GM257.st[w].s)){GM257.pre=true;const ids=Object.keys(GM257.tracks).filter(k=>k!==w);
+    const nx=()=>{const k=ids.shift();if(!k)return;gm257Fetch(k);setTimeout(nx,1500);};setTimeout(nx,1500);}
+  for(const k in GM257.st)if(k!==w)gm257Decode(k);
+  const ready=w&&GM257.st[w]&&GM257.st[w].s==='ready';
+  if(GM257.cur&&GM257.cur!==w){gm257Stop(GM257.cur);GM257.cur=null;}
+  if(ready&&GM257.cur!==w){gm257Start(w);GM257.cur=w;}
+  // a mood channel created while ducked starts silent
+  // hold every procedural mood channel silent while a recorded track sounds (a mood switch re-ramps its channel, so re-check)
+  if(GM257.cur){const now=B.a.currentTime;for(const n in B.moods){const c=B.moods[n];
+    if(!c.gm257d||(!(c.gm257h>now)&&c.g.gain.value>.002)){c.gm257d=true;c.gm257h=now+GM257.fade+.1;c.g.gain.cancelScheduledValues(now);c.g.gain.setValueAtTime(c.g.gain.value,now);c.g.gain.linearRampToValueAtTime(0,now+GM257.fade);}}}
+  gm257Duck(!!GM257.cur);}
+{const _mt257=musicTick;musicTick=function(dt){const r=_mt257.apply(this,arguments);try{gm257Tick();}catch(e){GM257.err=String(e&&e.message||e);}return r;};}
+// fetch the title song (bytes only, no decode) once the page has loaded and is idle, so the first gesture can start it quickly
+function gm257Pre(){const go=()=>gm257Fetch('title');if(typeof requestIdleCallback==='function')requestIdleCallback(go,{timeout:4000});else setTimeout(go,1500);}
+if(document.readyState==='complete')setTimeout(gm257Pre,800);else addEventListener('load',()=>setTimeout(gm257Pre,800));
 // ================= partLA: LAIR GUIDE ARROW =================
 // A small gold arrow pinned to the screen edge that points home to the LAIR, with the distance. It hides
 // while the lair is on screen. It glows and pulses bright gold while you carry Princess Elizabeth or loot.
