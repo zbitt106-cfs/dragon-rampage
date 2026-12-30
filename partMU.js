@@ -132,3 +132,7 @@ function gm257Tick(){const B=ABUS;if(!B)return;
 // fetch the title song (bytes only, no decode) once the page has loaded and is idle, so the first gesture can start it quickly
 function gm257Pre(){const go=()=>gm257Fetch('title');if(typeof requestIdleCallback==='function')requestIdleCallback(go,{timeout:4000});else setTimeout(go,1500);}
 if(document.readyState==='complete')setTimeout(gm257Pre,800);else addEventListener('load',()=>setTimeout(gm257Pre,800));
+// ---------- 258 (DH-41): recorded jungle theme "Wings Across the Green" for MU.themes 'jungle' (jungle, goblin). Same drop-in
+// pipeline as 257: mastered AAC loop, plays from 0 and loops loopStart..loopEnd (here 0..80.0 s), cached by the service worker.
+GM257.tracks.jungle={file:'jungle.m4a',loopStart:0,loopEnd:80.0};
+GM257.moods.jungle='jungle';

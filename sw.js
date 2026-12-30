@@ -4,11 +4,11 @@
 // index.html / the start page is NETWORK-FIRST (revalidated past the HTTP cache), so an online launch always gets the newest build;
 // the cache is only used when the network is unreachable. manifest + icons are served from the versioned cache.
 // Nothing else (screenshots/, README, other files) is touched.
-const BUILD='7983e73ee1c6';
+const BUILD='639652412686';
 const CACHE='dr-'+BUILD;
 const CORE=['./','index.html','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png','icons/apple-touch-icon.png',
   'icons/splash-1170x2532.png','icons/splash-2532x1170.png',
-  'music/title.m4a','music/farm.m4a','music/castle.m4a','music/forest.m4a','music/desert.m4a']; // 257: recorded music, cached for offline
+  'music/title.m4a','music/farm.m4a','music/castle.m4a','music/forest.m4a','music/desert.m4a','music/jungle.m4a']; // 257/258: recorded music, cached for offline
 const BASE=new URL('./',self.location).href;
 const abs=p=>new URL(p,BASE).href;
 const PAGES=new Set([abs('./'),abs('index.html')]);
